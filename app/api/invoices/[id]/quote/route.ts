@@ -12,8 +12,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const invoice = await getInvoice(params.id);
     if (!invoice) return NextResponse.json({ error: 'Invoice not found.' }, { status: 404 });
     if (invoice.status === 'paid') return NextResponse.json({ error: 'This invoice is already paid.' }, { status: 409 });
-    if (invoice.status !== 'pending') {
-      return NextResponse.json({ error: 'This invoice is no longer open.' }, { status: 409 });
+    if (invoice.status === 'cancelled') {
+      return NextResponse.json({ error: 'This invoice was cancelled.' }, { status: 409 });
     }
     return NextResponse.json(await createQuote(invoice, body?.mint));
   } catch (e) {

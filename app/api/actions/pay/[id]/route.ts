@@ -37,10 +37,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   };
 
   if (invoice.status !== 'pending') {
+    const paid = invoice.status === 'paid';
     return actionJson({
       ...base,
-      description: invoice.status === 'paid' ? `Paid. ${invoice.description}` : 'This invoice is closed.',
-      label: invoice.status === 'paid' ? 'Paid' : 'Closed',
+      description: paid ? `Paid. ${invoice.description}` : 'This invoice was cancelled.',
+      label: paid ? 'Paid' : 'Cancelled',
       disabled: true,
     });
   }
@@ -77,7 +78,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   try {
     const invoice = await getInvoice(params.id);
     if (!invoice) return actionError('Invoice not found.', 404);
-    if (invoice.status !== 'pending') return actionError('This invoice is already paid.', 409);
+    if (invoice.status !== 'pending') {
+      const why = invoice.status === 'paid' ? 'This invoice is already paid.' : 'This invoice was cancelled.';
+      return actionError(why, 409);
+    }
     if (payer.toBase58() === invoice.recipient) {
       return actionError('This is the wallet receiving the payment. Pay from a different wallet.');
     }

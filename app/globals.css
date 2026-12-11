@@ -1036,14 +1036,23 @@ body:has(.page-quiet) .backdrop[data-ready] {
 
 /* ---------- create form ---------- */
 
+.wallet-block {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
 .wallet-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 20px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--line);
+}
+
+.paste-toggle {
+  justify-self: start;
 }
 
 .wallet-row .t {
@@ -1122,6 +1131,14 @@ textarea.input {
 .input-mono {
   font-family: var(--code);
   font-size: 13.5px;
+}
+
+textarea.address-input {
+  height: 48px;
+  min-height: 0;
+  overflow: hidden;
+  resize: none;
+  word-break: break-all;
 }
 
 .hint {
@@ -1329,6 +1346,10 @@ textarea.input {
   color: var(--text-3);
 }
 
+.pay-amount.is-cancelled .amount {
+  color: var(--text-3);
+}
+
 .pay-card {
   display: grid;
   gap: 16px;
@@ -1391,6 +1412,122 @@ button.token:hover:not(:disabled) {
 .other-token {
   display: flex;
   gap: 8px;
+}
+
+.token-group,
+.holdings {
+  display: grid;
+  gap: 10px;
+}
+
+.group-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.hint-line {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.hold-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hold {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--fill);
+  color: var(--text);
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button.hold:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--fill-2);
+}
+
+.hold:disabled {
+  cursor: progress;
+}
+
+.hold.on {
+  border-color: color-mix(in oklab, var(--text) 70%, transparent);
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 70%, transparent);
+}
+
+.hold.short {
+  background: transparent;
+  cursor: default;
+}
+
+.hold.short .avatar {
+  opacity: 0.55;
+}
+
+.hold.short .sym,
+.hold.short .val {
+  color: var(--text-3);
+}
+
+.hold-main,
+.hold-end {
+  display: grid;
+  min-width: 0;
+}
+
+.hold-end {
+  justify-items: end;
+}
+
+.hold .sym {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hold .amt {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+}
+
+.hold .val {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hold .why {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.hold-more {
+  justify-self: start;
 }
 
 .loading {
@@ -1933,6 +2070,57 @@ button.token:hover:not(:disabled) {
   color: var(--text);
 }
 
+button.row-receipt {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Status and action sit in fixed columns so amounts line up down the list. */
+.history .row-end {
+  display: grid;
+  grid-template-columns: 84px 52px;
+  justify-items: start;
+  gap: 0 12px;
+}
+
+.history .row-end .badge {
+  justify-self: end;
+}
+
+.row.is-cancelled .row-link,
+.row.is-cancelled .row-amt {
+  color: var(--text-3);
+}
+
+.row-confirm {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.row-confirm-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--text);
+}
+
+.row-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .rows-compact .row {
   grid-template-columns: minmax(0, 1fr) auto;
   padding: 12px 0;
@@ -2061,19 +2249,23 @@ button.token:hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 70%, transparent);
 }
 
-.templates-hint {
+.templates-hint,
+.wallet-hint {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-bottom: 22px;
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--fill);
   font-size: 13.5px;
   color: var(--text-2);
+}
+
+.templates-hint {
+  margin-bottom: 22px;
 }
 
 /* ---------- receipt and sharing ---------- */
@@ -2270,7 +2462,10 @@ button.token:hover:not(:disabled) {
   .amount-field,
   .service,
   .prefixed,
-  .templates-hint {
+  .templates-hint,
+  .wallet-hint,
+  .hold,
+  .row-confirm {
     corner-shape: squircle;
   }
 
@@ -2285,6 +2480,7 @@ button.token:hover:not(:disabled) {
   }
 
   .token,
+  .hold,
   .check,
   .lock,
   .qr,
@@ -2298,7 +2494,9 @@ button.token:hover:not(:disabled) {
   .input:not(.input-sm),
   .notice,
   .prefixed,
-  .templates-hint {
+  .templates-hint,
+  .wallet-hint,
+  .row-confirm {
     border-radius: 18px;
   }
 
@@ -2525,6 +2723,10 @@ button.token:hover:not(:disabled) {
     align-items: flex-start;
   }
 
+  textarea.address-input {
+    height: 68px;
+  }
+
   .expired {
     flex-direction: column;
     align-items: stretch;
@@ -2556,6 +2758,18 @@ button.token:hover:not(:disabled) {
   .rows-compact .row .row-end {
     grid-row: auto;
     flex-direction: row;
+  }
+
+  .history .row-end {
+    display: flex;
+  }
+
+  .row-confirm-actions {
+    width: 100%;
+  }
+
+  .row-confirm-actions .btn {
+    flex: 1 1 0;
   }
 
   .filters .seg {

@@ -111,13 +111,21 @@ export async function getTokenMarket(mint: string): Promise<TokenMarket | null> 
   return res ? toMarket(res.value.data.attributes) : null;
 }
 
+/** Price, logo and liquidity for up to 30 Solana tokens in one call, keyed by mint. */
+export async function getTokenMarkets(mints: string[], ttlMs = 30_000): Promise<Map<string, TokenMarket>> {
+  const out = new Map<string, TokenMarket>();
+  if (mints.length === 0) return out;
+  const res = await cg<{ data: { attributes: CgTokenAttributes }[] }>(
+    `/onchain/networks/solana/tokens/multi/${mints.slice(0, 30).join(',')}`,
+    ttlMs,
+  );
+  for (const d of res?.value.data ?? []) out.set(d.attributes.address, toMarket(d.attributes));
+  return out;
+}
+
 /** Live prices, 24h change and logos for the tokens on the landing ticker and payment page. */
 export async function getCuratedTokens(): Promise<TokenOption[]> {
-  const res = await cg<{ data: { attributes: CgTokenAttributes }[] }>(
-    `/onchain/networks/solana/tokens/multi/${CURATED_TOKENS.map((t) => t.mint).join(',')}`,
-    60_000,
-  );
-  const byMint = new Map((res?.value.data ?? []).map((d) => [d.attributes.address, toMarket(d.attributes)]));
+  const byMint = await getTokenMarkets(CURATED_TOKENS.map((t) => t.mint), 60_000);
 
   // 24h change comes from CoinGecko's aggregated price for each listed coin. Optional extra.
   const ids = Array.from(new Set(CURATED_TOKENS.map((t) => byMint.get(t.mint)?.coingeckoId).filter(Boolean)));
@@ -183,4 +191,38 @@ export async function getTokenSafety(mint: string): Promise<TokenSafetyData | nu
     holdersCount: num(a.holders?.count),
     top10Pct: num(a.holders?.distribution_percentage?.top_10),
   };
+}
+
+// ---------- Wallet balances ----------
+
+interface CgWalletBalance {
+  address: string | null;
+  token_type: string | null;
+  decimals: number | null;
+  balance_raw: string | null;
+}
+
+export interface WalletTokenBalance {
+  mint: string;
+  amountRaw: bigint;
+  decimals: number;
+}
+
+/**
+ * SPL tokens a Solana wallet holds worth at least a cent, largest first, from CoinGecko's
+ * wallet balances. Null when CoinGecko has nothing for the address.
+ */
+export async function getWalletTokenBalances(owner: string): Promise<WalletTokenBalance[] | null> {
+  const res = await cg<{ data: { attributes: { balances: CgWalletBalance[] | null } } }>(
+    `/onchain/wallets/${owner}/balances?networks=solana&token_type=non_native&value_usd_min=0.01&per_page=50`,
+    15_000,
+  );
+  if (!res) return null;
+  const out: WalletTokenBalance[] = [];
+  for (const b of res.value.data?.attributes?.balances ?? []) {
+    if (!b.address || b.decimals == null || !b.balance_raw || !/^\d+$/.test(b.balance_raw)) continue;
+    const amountRaw = BigInt(b.balance_raw);
+    if (amountRaw > BigInt(0)) out.push({ mint: b.address, amountRaw, decimals: b.decimals });
+  }
+  return out;
 }

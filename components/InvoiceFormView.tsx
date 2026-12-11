@@ -47,6 +47,8 @@ export default function InvoiceFormView({
   onChange,
   walletAddress,
   walletSlot,
+  walletNote,
+  addressSlot,
   templatesSlot,
   saveSlot,
   rates,
@@ -56,8 +58,13 @@ export default function InvoiceFormView({
 }: {
   values: InvoiceFormValues;
   onChange: (patch: Partial<InvoiceFormValues>) => void;
+  /** Where payments go: the connected wallet or a pasted address. */
   walletAddress: string | null;
   walletSlot: ReactNode;
+  /** Replaces the line under "Get paid to". */
+  walletNote?: string;
+  /** Pasting an address instead of connecting, shown under the wallet row. */
+  addressSlot?: ReactNode;
   /** Saved templates (or a prompt to sign in), shown above the fields. */
   templatesSlot?: ReactNode;
   /** "Save as a template" switch, shown under the USDC switch. */
@@ -81,16 +88,20 @@ export default function InvoiceFormView({
   return (
     <div className="app-grid">
       <div className="card app-main">
-        <div className="wallet-row">
-          <div>
-            <p className="t">Get paid to</p>
-            <p className="d">
-              {walletAddress
-                ? 'Every payment on this invoice goes to this wallet.'
-                : 'Connect the wallet that should receive the money.'}
-            </p>
+        <div className="wallet-block">
+          <div className="wallet-row">
+            <div>
+              <p className="t">Get paid to</p>
+              <p className="d">
+                {walletNote ??
+                  (walletAddress
+                    ? 'Every payment on this invoice goes to this wallet.'
+                    : 'Connect the wallet that should receive the money.')}
+              </p>
+            </div>
+            {walletSlot}
           </div>
-          {walletSlot}
+          {addressSlot}
         </div>
 
         {templatesSlot}

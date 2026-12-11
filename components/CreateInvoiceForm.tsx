@@ -9,6 +9,8 @@ import TemplatePicker from './TemplatePicker';
 import WalletButton from './WalletButton';
 import type { FiatRates, PublicTemplate } from '@/lib/types';
 
+const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 const EMPTY: InvoiceFormValues = {
   freelancerName: '',
   clientName: '',
@@ -57,6 +59,13 @@ export default function CreateInvoiceForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // No wallet in this browser (a phone, say): the freelancer can paste where to get paid.
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const pastedAddress = pasted.replace(/\s+/g, '');
+  const pastedValid = ADDRESS.test(pastedAddress);
+  const recipient = walletAddress ?? (pasting && pastedValid ? pastedAddress : null);
+
   function onChange(patch: Partial<InvoiceFormValues>) {
     setValues((v) => ({ ...v, ...patch }));
     // Editing what a template filled in makes it a new invoice.
@@ -67,14 +76,14 @@ export default function CreateInvoiceForm({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!walletAddress || submitting || !formState(values, rates, walletAddress).canSubmit) return;
+    if (!recipient || submitting || !formState(values, rates, recipient).canSubmit) return;
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch('/api/invoices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recipient: walletAddress, ...values }),
+        body: JSON.stringify({ recipient, ...values }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Could not create the invoice.');
@@ -135,12 +144,52 @@ export default function CreateInvoiceForm({
       </label>
     ) : null;
 
+  let addressSlot = null;
+  if (!walletAddress) {
+    addressSlot = pasting ? (
+      <div className="field">
+        <label className="label" htmlFor="f-address">
+          Wallet address
+        </label>
+        {/* A textarea so the whole address stays visible on a phone, where it wraps. */}
+        <textarea
+          id="f-address"
+          className="input input-mono address-input"
+          rows={2}
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
+          placeholder="The Solana address that gets paid"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+        />
+        <p className="hint">
+          {pastedAddress && !pastedValid
+            ? 'That is not a Solana address. Copy it again from your wallet.'
+            : 'Use a wallet you control. An exchange deposit address may not accept every token.'}
+        </p>
+      </div>
+    ) : (
+      <button type="button" className="text-btn paste-toggle" onClick={() => setPasting(true)}>
+        No wallet on this device? Paste an address
+      </button>
+    );
+  }
+
   return (
     <InvoiceFormView
       values={values}
       onChange={onChange}
-      walletAddress={walletAddress}
+      walletAddress={recipient}
       walletSlot={<WalletButton />}
+      walletNote={
+        !walletAddress && pasting ? 'Payments go to the address below. Check it before you send the link.' : undefined
+      }
+      addressSlot={addressSlot}
       templatesSlot={templatesSlot}
       saveSlot={saveSlot}
       rates={rates}

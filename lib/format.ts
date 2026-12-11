@@ -37,10 +37,10 @@ function groupThousands(int: string): string {
 }
 
 /**
- * Human token amount. Rounded up at the shown precision so the screen never shows
- * less than the wallet will be asked to send.
+ * Human token amount. Amounts to pay round up at the shown precision, so the screen never
+ * shows less than the wallet will be asked to send; balances round down.
  */
-export function formatTokenAmount(raw: string | bigint, decimals: number): string {
+export function formatTokenAmount(raw: string | bigint, decimals: number, round: 'up' | 'down' = 'up'): string {
   const v = typeof raw === 'bigint' ? raw : BigInt(raw);
   const base = pow10(decimals);
   const whole = v / base;
@@ -53,18 +53,29 @@ export function formatTokenAmount(raw: string | bigint, decimals: number): strin
     dp = leadingZeros + 4;
   }
   dp = Math.min(dp, decimals);
-  const shown = formatUnits(ceilDiv(v, pow10(decimals - dp)), dp);
+  const step = pow10(decimals - dp);
+  const shown = formatUnits(round === 'up' ? ceilDiv(v, step) : v / step, dp);
   const [int, frac] = shown.split('.');
   return frac ? `${groupThousands(int)}.${frac}` : groupThousands(int);
 }
 
 /** Dollar stablecoins read as money (2 decimals); everything else uses formatTokenAmount. */
-export function formatTokenDisplay(raw: string | bigint, decimals: number, symbol: string): string {
+export function formatTokenDisplay(
+  raw: string | bigint,
+  decimals: number,
+  symbol: string,
+  round: 'up' | 'down' = 'up',
+): string {
   if (symbol === 'USDC' || symbol === 'USDT') {
-    const value = Number(formatUnits(typeof raw === 'bigint' ? raw : BigInt(raw), decimals));
+    const v = typeof raw === 'bigint' ? raw : BigInt(raw);
+    if (round === 'down' && decimals > 2) {
+      const [int, frac = ''] = formatUnits(v / pow10(decimals - 2), 2).split('.');
+      return `${groupThousands(int)}.${frac.padEnd(2, '0')}`;
+    }
+    const value = Number(formatUnits(v, decimals));
     return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   }
-  return formatTokenAmount(raw, decimals);
+  return formatTokenAmount(raw, decimals, round);
 }
 
 const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';

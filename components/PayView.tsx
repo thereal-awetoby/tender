@@ -7,6 +7,7 @@ import PaymentQR, { type WalletPayState } from './PaymentQR';
 import RateLockBanner from './RateLockBanner';
 import TokenPicker from './TokenPicker';
 import TokenSafetyBadge from './TokenSafetyBadge';
+import WalletTokens, { type HoldingsState } from './WalletTokens';
 import { formatFiat, formatUsdMicros, formatUtc } from '@/lib/format';
 import type { PaidDetails, PublicInvoice, QuoteResult, TokenOption } from '@/lib/types';
 
@@ -15,6 +16,8 @@ export interface PayViewProps {
   tokens: TokenOption[];
   pricesAvailable: boolean;
   isPaid: boolean;
+  /** The freelancer cancelled the invoice. */
+  cancelled?: boolean;
   paid: PaidDetails | null;
   selected: string | null;
   loading: boolean;
@@ -24,10 +27,16 @@ export interface PayViewProps {
   acknowledged: boolean;
   wallet: WalletPayState;
   walletConnected: boolean;
+  /** The connected wallet is the one this invoice pays. */
+  ownWallet?: boolean;
+  /** A wallet is installed in this browser, so the payer can connect before picking a token. */
+  canConnect?: boolean;
+  holdings?: HoldingsState;
   share?: ReactNode;
   onSelect: (mint: string) => void;
   onAcknowledge: (value: boolean) => void;
   onPayWithWallet: () => void;
+  onConnect?: () => void;
 }
 
 /** The checkout, as pure markup. PayFlow owns the state; this decides what to show. */
@@ -38,7 +47,12 @@ export default function PayView(p: PayViewProps) {
   const showPay = !!quote && !result?.blocked && (!expired || !!p.wallet.signature);
   const needsAck =
     !!result && !result.blocked && (result.safety.level === 'red' || result.liquidity.level === 'red');
-  const checking = p.tokens.find((t) => t.mint === p.selected)?.symbol ?? 'the token';
+  const holdings = p.holdings?.status === 'ready' ? p.holdings.data.holdings : [];
+  const checking =
+    p.tokens.find((t) => t.mint === p.selected)?.symbol ??
+    holdings.find((h) => h.mint === p.selected)?.symbol ??
+    'the token';
+  const status = p.isPaid ? 'paid' : p.cancelled ? 'cancelled' : 'pending';
   const lockedLine =
     invoice.currency === 'USD'
       ? `Locked ${formatUtc(invoice.lockedAt)}`
@@ -50,8 +64,8 @@ export default function PayView(p: PayViewProps) {
         <p className="eyebrow">Invoice · {invoice.id}</p>
         <h1 className="page-title">{invoice.freelancerName}</h1>
         <p className="page-sub">{invoice.description}</p>
-        <div className="pay-amount">
-          <p className="k">{p.isPaid ? 'Amount paid' : 'Amount due'}</p>
+        <div className={p.cancelled ? 'pay-amount is-cancelled' : 'pay-amount'}>
+          <p className="k">{p.isPaid ? 'Amount paid' : p.cancelled ? 'Cancelled' : 'Amount due'}</p>
           <p className="amount amount-xl">{formatFiat(invoice.fiatAmount, invoice.currency)}</p>
           <p className="d">{lockedLine}</p>
         </div>
@@ -63,6 +77,16 @@ export default function PayView(p: PayViewProps) {
             {p.share}
             {p.isPaid ? (
               <PaidState paid={p.paid} invoice={invoice} />
+            ) : p.cancelled ? (
+              <section className="card">
+                <div className="card-head">
+                  <h2 className="card-title">This invoice was cancelled</h2>
+                </div>
+                <p className="muted">
+                  {invoice.freelancerName} cancelled it, so it can no longer be paid. If you still owe them, ask for
+                  a new link.
+                </p>
+              </section>
             ) : (
               <section className="card pay-card">
                 <div className="card-head">
@@ -76,7 +100,26 @@ export default function PayView(p: PayViewProps) {
                   </p>
                 )}
 
-                <TokenPicker tokens={p.tokens} selected={p.selected} disabled={p.loading} onSelect={p.onSelect} />
+                <WalletTokens
+                  state={p.holdings ?? { status: 'idle' }}
+                  connected={p.walletConnected}
+                  ownWallet={!!p.ownWallet}
+                  canConnect={!!p.canConnect}
+                  selected={p.selected}
+                  disabled={p.loading}
+                  onSelect={p.onSelect}
+                  onConnect={() => p.onConnect?.()}
+                />
+
+                <TokenPicker
+                  tokens={p.tokens}
+                  selected={p.selected}
+                  disabled={p.loading}
+                  label={holdings.length > 0 ? 'Popular tokens' : undefined}
+                  listedElsewhere={holdings.map((h) => h.mint)}
+                  collapsed={holdings.some((h) => h.enough)}
+                  onSelect={p.onSelect}
+                />
 
                 {p.loading && (
                   <p className="loading">
@@ -139,7 +182,7 @@ export default function PayView(p: PayViewProps) {
           </div>
 
           <aside className="app-aside">
-            <InvoiceDetails invoice={invoice} isPaid={p.isPaid} />
+            <InvoiceDetails invoice={invoice} status={status} />
           </aside>
         </div>
       </div>

@@ -8,9 +8,12 @@ const LOOKBACK_MS = 24 * 60 * 60 * 1000;
 
 const since = () => new Date(Date.now() - LOOKBACK_MS).toISOString();
 
-/** Checks the chain for one pending invoice. Returns true if it is paid. */
+/**
+ * Checks the chain for one unpaid invoice. Returns true if it is paid. Cancelled invoices are
+ * checked too: a payment signed before the cancel can still land.
+ */
 export async function confirmInvoice(invoice: InvoiceRow): Promise<boolean> {
-  if (invoice.status !== 'pending') return invoice.status === 'paid';
+  if (invoice.status === 'paid') return true;
   for (const quote of await getRecentQuotes(invoice.id, since())) {
     const signature = await findPayment(quote, invoice.recipient).catch(() => null);
     if (signature) {
@@ -21,11 +24,11 @@ export async function confirmInvoice(invoice: InvoiceRow): Promise<boolean> {
   return false;
 }
 
-/** Same check for a freelancer's pending invoices at once. Returns how many became paid. */
+/** Same check for a freelancer's unpaid invoices at once. Returns how many became paid. */
 export async function confirmMany(invoices: InvoiceRow[], max = 10): Promise<number> {
-  const pending = invoices.filter((i) => i.status === 'pending');
+  const unpaid = invoices.filter((i) => i.status !== 'paid');
   const quotes = await getOpenQuotesFor(
-    pending.map((i) => i.id),
+    unpaid.map((i) => i.id),
     since(),
   );
   const byInvoice = new Map<string, QuoteRow[]>();
@@ -34,7 +37,7 @@ export async function confirmMany(invoices: InvoiceRow[], max = 10): Promise<num
     list.push(q);
     byInvoice.set(q.invoice_id, list);
   }
-  const targets = pending.filter((i) => byInvoice.has(i.id)).slice(0, max);
+  const targets = unpaid.filter((i) => byInvoice.has(i.id)).slice(0, max);
   let updated = 0;
   await Promise.all(
     targets.map(async (invoice) => {

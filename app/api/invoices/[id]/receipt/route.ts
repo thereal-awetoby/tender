@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   try {
     let invoice = await getInvoice(params.id);
     if (!invoice) return NextResponse.json({ error: 'Invoice not found.' }, { status: 404 });
-    if (invoice.status === 'pending' && (await confirmInvoice(invoice))) {
+    if (invoice.status !== 'paid' && (await confirmInvoice(invoice))) {
       invoice = (await getInvoice(invoice.id)) ?? invoice;
     }
     const paid = await getPaidDetails(invoice);

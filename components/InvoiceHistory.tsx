@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState, useTransition } from 'react';
 import { filterHistory, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
 import { formatFiat, formatUsdMicros } from '@/lib/format';
 import type { HistoryItem } from '@/lib/types';
 
 const PAGE = 20;
+
+const BADGE: Record<HistoryItem['status'], string> = { pending: 'Due', paid: 'Paid', cancelled: 'Cancelled' };
 
 const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -24,6 +27,41 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
   const list = useMemo(() => filterHistory(items, { status, period, query }), [items, status, period, query]);
+
+  const router = useRouter();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [refreshing, startRefresh] = useTransition();
+  const busy = cancelling || refreshing;
+
+  function askCancel(id: string | null) {
+    setConfirming(id);
+    setCancelError(null);
+  }
+
+  async function cancel(id: string) {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const res = await fetch(`/api/invoices/${id}/cancel`, { method: 'POST' });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setCancelError(json.error || 'Could not cancel the invoice. Try again.');
+        if (res.status === 409) startRefresh(() => router.refresh());
+        return;
+      }
+      // Keep the row as it is until the refreshed list arrives.
+      startRefresh(() => {
+        setConfirming(null);
+        router.refresh();
+      });
+    } catch {
+      setCancelError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   return (
     <section className="card history">
@@ -92,7 +130,7 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
       ) : (
         <ul className="rows">
           {list.slice(0, shown).map((item) => (
-            <li key={item.id} className="row">
+            <li key={item.id} className={item.status === 'cancelled' ? 'row is-cancelled' : 'row'}>
               <div className="row-main">
                 <Link href={`/pay/${item.id}`} className="row-link">
                   {item.description}
@@ -106,15 +144,34 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
                 {item.currency !== 'USD' && <p className="row-sub mono">{formatUsdMicros(item.usdMicros)}</p>}
               </div>
               <div className="row-end">
-                <span className={item.status === 'paid' ? 'badge badge-ink' : 'badge'}>
-                  {item.status === 'paid' ? 'Paid' : item.status === 'pending' ? 'Due' : 'Closed'}
-                </span>
+                <span className={item.status === 'paid' ? 'badge badge-ink' : 'badge'}>{BADGE[item.status]}</span>
                 {item.status === 'paid' && (
                   <a className="row-receipt" href={`/api/invoices/${item.id}/receipt`} download>
                     Receipt
                   </a>
                 )}
+                {item.status === 'pending' && confirming !== item.id && (
+                  <button type="button" className="row-receipt" onClick={() => askCancel(item.id)}>
+                    Cancel
+                  </button>
+                )}
               </div>
+              {item.status === 'pending' && confirming === item.id && (
+                <div className="row-confirm">
+                  <p>
+                    Cancel this invoice? Its link stops taking payments.
+                    {cancelError && <span className="row-confirm-error">{cancelError}</span>}
+                  </p>
+                  <div className="row-confirm-actions">
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => askCancel(null)}>
+                      Keep it
+                    </button>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => cancel(item.id)}>
+                      {busy ? 'Cancelling' : 'Cancel invoice'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>
