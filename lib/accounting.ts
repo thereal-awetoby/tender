@@ -166,3 +166,91 @@ export function reminderText(item: HistoryItem, overdue: boolean, url: string): 
     : `${hi}, a reminder about ${what}.`;
   return `${line} You can pay it with SOL, USDC or any Solana token here: ${url}`;
 }
+
+/** One client across all their invoices, in micro-dollars at each invoice's locked rate. */
+export interface ClientSummary {
+  /** Lower-cased name; empty for invoices sent without a client name. */
+  key: string;
+  /** The name as written on their latest invoice. */
+  name: string | null;
+  invoices: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  billedMicros: bigint;
+  paidMicros: bigint;
+  outstandingMicros: bigint;
+  /** Average days from sending to payment, over paid invoices. */
+  avgDaysToPay: number | null;
+  /** Their latest invoice: its currency and amount seed "New invoice" for this client. */
+  latest: HistoryItem;
+  /** Their oldest unpaid invoice, the one a reminder should be about. */
+  oldestUnpaid: HistoryItem | null;
+}
+
+/**
+ * History grouped by client name (ignoring case and spacing): clients with overdue invoices
+ * first, then others who owe money, then by their latest invoice. Cancelled invoices count
+ * toward nothing but the invoice total.
+ */
+export function clientSummaries(items: HistoryItem[], now = new Date()): ClientSummary[] {
+  const groups = new Map<string, HistoryItem[]>();
+  for (const item of items) {
+    const key = (item.clientName ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const list = groups.get(key);
+    if (list) list.push(item);
+    else groups.set(key, [item]);
+  }
+
+  const zero = BigInt(0);
+  const out: ClientSummary[] = [];
+  groups.forEach((list, key) => {
+    const byDate = [...list].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const s: ClientSummary = {
+      key,
+      name: key ? (byDate[0].clientName ?? '').trim().replace(/\s+/g, ' ') : null,
+      invoices: list.length,
+      paidCount: 0,
+      pendingCount: 0,
+      overdueCount: 0,
+      billedMicros: zero,
+      paidMicros: zero,
+      outstandingMicros: zero,
+      avgDaysToPay: null,
+      latest: byDate[0],
+      oldestUnpaid: null,
+    };
+    let days = 0;
+    for (const item of byDate) {
+      const usd = BigInt(item.usdMicros);
+      if (item.status === 'paid') {
+        s.paidCount++;
+        s.billedMicros += usd;
+        s.paidMicros += usd;
+        days += Math.max(0, Date.parse(item.paidAt ?? item.createdAt) - Date.parse(item.createdAt)) / DAY;
+      } else if (item.status === 'pending') {
+        s.pendingCount++;
+        s.billedMicros += usd;
+        s.outstandingMicros += usd;
+        if (isOverdue(item, now)) s.overdueCount++;
+        s.oldestUnpaid = item; // byDate runs newest first, so the last one wins
+      }
+    }
+    if (s.paidCount > 0) s.avgDaysToPay = days / s.paidCount;
+    out.push(s);
+  });
+
+  return out.sort(
+    (a, b) =>
+      Number(b.overdueCount > 0) - Number(a.overdueCount > 0) ||
+      Number(b.outstandingMicros > zero) - Number(a.outstandingMicros > zero) ||
+      Date.parse(b.latest.createdAt) - Date.parse(a.latest.createdAt),
+  );
+}
+
+/** "Same day", "1 day", "4 days": how long a client usually takes to pay. */
+export function daysLabel(days: number): string {
+  if (days < 1) return 'Same day';
+  const n = Math.round(days);
+  return `${n} day${n === 1 ? '' : 's'}`;
+}

@@ -5,7 +5,7 @@ import { CURATED_TOKENS, MOVE_BUFFER_BPS, SLIPPAGE_BPS, SOL_MINT, USDC_MINT } fr
 import { getTokenMarkets, getWalletTokenBalances, type WalletTokenBalance } from './coingecko';
 import { addBps, tokenAmountForUsd, usdValueOf } from './rate-lock';
 import { connection } from './solana';
-import type { Holding, HoldingsResult, InvoiceRow } from './types';
+import type { Holding, HoldingsResult, InvoiceRow, WalletAsset } from './types';
 
 /** SOL kept back for the network fee when paying in SOL. */
 const SOL_RESERVE = BigInt(1_000_000); // 0.001 SOL
@@ -61,7 +61,7 @@ async function balancesFromChain(owner: PublicKey): Promise<WalletTokenBalance[]
  * this invoice. Balances come from CoinGecko's wallet endpoint (the chain if that fails),
  * prices from the same CoinGecko token data the quote uses.
  */
-export async function getHoldings(invoice: InvoiceRow, owner: PublicKey): Promise<HoldingsResult> {
+async function readBalances(owner: PublicKey) {
   const [lamportsNumber, spl] = await Promise.all([
     connection().getBalance(owner, 'confirmed'),
     getWalletTokenBalances(owner.toBase58())
@@ -73,6 +73,11 @@ export async function getHoldings(invoice: InvoiceRow, owner: PublicKey): Promis
   const tokens = spl.filter((t) => t.mint !== SOL_MINT).slice(0, MAX_TOKENS);
   const sol: WalletTokenBalance[] = lamports > BigInt(0) ? [{ mint: SOL_MINT, amountRaw: lamports, decimals: 9 }] : [];
   const markets = await getTokenMarkets([SOL_MINT, ...tokens.map((t) => t.mint)]);
+  return { lamports, sol, tokens, markets };
+}
+
+export async function getHoldings(invoice: InvoiceRow, owner: PublicKey): Promise<HoldingsResult> {
+  const { lamports, sol, tokens, markets } = await readBalances(owner);
 
   const usdMicros = BigInt(invoice.usd_micros);
   const holdings: Holding[] = [];
@@ -103,4 +108,27 @@ export async function getHoldings(invoice: InvoiceRow, owner: PublicKey): Promis
 
   holdings.sort((a, b) => Number(b.enough) - Number(a.enough) || b.valueUsd - a.valueUsd);
   return { holdings: holdings.slice(0, MAX_SHOWN), lowSol: lamports < LOW_SOL_LAMPORTS };
+}
+
+/** SOL and every token in a wallet that has a market price, largest value first. */
+export async function getWalletAssets(owner: PublicKey): Promise<WalletAsset[]> {
+  const { sol, tokens, markets } = await readBalances(owner);
+  const assets: WalletAsset[] = [];
+  for (const t of [...sol, ...tokens]) {
+    const market = markets.get(t.mint);
+    if (!market?.priceUsd) continue;
+    const valueUsd = usdValueOf(t.amountRaw, t.decimals, market.priceUsd);
+    if (!(valueUsd >= 0.01)) continue;
+    assets.push({
+      mint: t.mint,
+      symbol: CURATED_TOKENS.find((c) => c.mint === t.mint)?.symbol ?? market.symbol ?? 'TOKEN',
+      name: t.mint === SOL_MINT ? 'Solana' : market.name,
+      image: market.image,
+      decimals: t.decimals,
+      amountRaw: t.amountRaw.toString(),
+      priceUsd: market.priceUsd,
+      valueUsd,
+    });
+  }
+  return assets.sort((a, b) => b.valueUsd - a.valueUsd);
 }

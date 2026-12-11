@@ -3,6 +3,7 @@ import CreateInvoiceForm from '@/components/CreateInvoiceForm';
 import type { InvoiceFormValues } from '@/components/InvoiceFormView';
 import { getFiatRates } from '@/lib/coingecko';
 import { DUE_OPTIONS } from '@/lib/config';
+import { isFiat } from '@/lib/rates';
 import { getInvoice, getProfileByWallet, listInvoices, listTemplates, toPublicTemplate } from '@/lib/db';
 import { getSessionWallet } from '@/lib/session';
 import type { FiatRates, InvoiceRow, ProfileRow, TemplateRow } from '@/lib/types';
@@ -23,10 +24,24 @@ function copyOf(source: InvoiceRow): InvoiceFormValues {
   };
 }
 
+/** Fields passed in a link: /create?amount=150000&currency=NGN&client=Acme */
+function prefillFrom(p: { amount?: string; currency?: string; client?: string }): Partial<InvoiceFormValues> | null {
+  const out: Partial<InvoiceFormValues> = {};
+  if (p.amount && /^\d{1,12}(\.\d{1,2})?$/.test(p.amount)) out.amount = p.amount;
+  if (p.currency && isFiat(p.currency)) out.currency = p.currency;
+  const client = p.client?.trim().replace(/\s+/g, ' ');
+  if (client) out.clientName = client.slice(0, 80);
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'New invoice' };
 
-export default async function CreatePage({ searchParams }: { searchParams: { template?: string; from?: string } }) {
+export default async function CreatePage({
+  searchParams,
+}: {
+  searchParams: { template?: string; from?: string; amount?: string; currency?: string; client?: string };
+}) {
   const wallet = getSessionWallet();
   const [rates, profile, templates, invoices, source] = await Promise.all([
     getFiatRates().catch((): FiatRates | null => null), // the form explains the degraded state
@@ -59,6 +74,7 @@ export default async function CreatePage({ searchParams }: { searchParams: { tem
           profileName={profile?.display_name ?? null}
           initialTemplateId={copy ? null : (searchParams.template ?? null)}
           initialValues={copy}
+          prefill={copy ? null : prefillFrom(searchParams)}
           clientNames={clientNames}
         />
       </div>

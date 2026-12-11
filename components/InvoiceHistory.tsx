@@ -58,14 +58,16 @@ export default function InvoiceHistory({
   items,
   appUrl,
   onNotice,
+  initialQuery = '',
 }: {
   items: HistoryItem[];
   appUrl: string;
   onNotice: (notice: Omit<NoticeData, 'key'>) => void;
+  initialQuery?: string;
 }) {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [period, setPeriod] = useState<PeriodFilter>('all');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [shown, setShown] = useState(PAGE);
   const list = useMemo(() => filterHistory(items, { status, period, query }), [items, status, period, query]);
 

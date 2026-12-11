@@ -1,6 +1,7 @@
 import 'server-only';
 import { CURATED_TOKENS, FIAT_CURRENCIES, type FiatCurrency } from './config';
-import type { FiatRates, SearchToken, TokenOption, TokenSafetyData } from './types';
+import { dailyPoints, type RatePoint } from './rates';
+import type { FiatRates, SearchToken, TokenOption, TokenPool, TokenSafetyData } from './types';
 
 // Pro/Analyst plan by default (the hackathon key). COINGECKO_API_BASE=https://api.coingecko.com/api/v3
 // switches to the free Demo plan. The key never leaves the server.
@@ -61,6 +62,18 @@ export async function getFiatRates(): Promise<FiatRates> {
     perUsd[c] = (v / usd).toFixed(8);
   }
   return { perUsd, fetchedAt: new Date(res.at).toISOString() };
+}
+
+/**
+ * Daily price of USDC in a fiat currency over the last `days` days, oldest first. USDC tracks
+ * the US dollar, so this is the dollar rate as CoinGecko's markets price it.
+ */
+export async function getUsdcHistory(currency: FiatCurrency, days = 30): Promise<RatePoint[]> {
+  const res = await cg<{ prices: [number, number][] | null }>(
+    `/coins/usd-coin/market_chart?vs_currency=${currency.toLowerCase()}&days=${days}&interval=daily`,
+    30 * 60_000,
+  );
+  return dailyPoints(res?.value.prices ?? []);
 }
 
 // ---------- Token market data ----------
@@ -154,6 +167,66 @@ export async function getCuratedTokens(): Promise<TokenOption[]> {
       change24h: id ? num(changes[id]?.usd_24h_change) : null,
     };
   });
+}
+
+// ---------- Pools and price history ----------
+
+interface CgPool {
+  attributes: {
+    address: string;
+    name: string | null;
+    base_token_price_usd: string | null;
+    quote_token_price_usd: string | null;
+    reserve_in_usd: string | null;
+    price_change_percentage?: { h24?: string | null } | null;
+    volume_usd?: { h24?: string | null } | null;
+  };
+  relationships?: {
+    base_token?: { data?: { id: string } | null };
+    dex?: { data?: { id: string } | null };
+  };
+}
+
+/** The pools a token trades in, deepest first, with its price in each. */
+export async function getTokenPools(mint: string): Promise<TokenPool[]> {
+  const res = await cg<{ data: CgPool[] | null; included?: CgIncluded[] | null }>(
+    `/onchain/networks/solana/tokens/${mint}/pools?include=dex&page=1`,
+    5 * 60_000,
+  );
+  if (!res) return [];
+  const dexes = new Map(
+    (res.value.included ?? []).filter((i) => i.type === 'dex').map((i) => [i.id, i.attributes.name ?? null]),
+  );
+  const pools: TokenPool[] = [];
+  for (const p of res.value.data ?? []) {
+    const a = p.attributes;
+    if (!a?.address) continue;
+    const isBase = p.relationships?.base_token?.data?.id === `solana_${mint}`;
+    const price = isBase ? a.base_token_price_usd : a.quote_token_price_usd;
+    const dexId = p.relationships?.dex?.data?.id;
+    pools.push({
+      address: a.address,
+      name: a.name ?? 'Pool',
+      dex: (dexId && dexes.get(dexId)) || null,
+      reserveUsd: num(a.reserve_in_usd),
+      volume24hUsd: num(a.volume_usd?.h24),
+      priceUsd: price != null && Number(price) > 0 ? String(price) : null,
+      // GeckoTerminal reports the change of the pool's base token.
+      change24h: isBase ? num(a.price_change_percentage?.h24) : null,
+    });
+  }
+  return pools.sort((x, y) => (y.reserveUsd ?? 0) - (x.reserveUsd ?? 0));
+}
+
+/** Daily closing price in US dollars of `mint` in one pool, oldest first. */
+export async function getTokenPriceHistory(pool: string, mint: string, days = 30): Promise<RatePoint[]> {
+  const res = await cg<{ data: { attributes: { ohlcv_list: number[][] | null } } | null }>(
+    `/onchain/networks/solana/pools/${pool}/ohlcv/day?aggregate=1&limit=${days}&currency=usd&token=${mint}`,
+    15 * 60_000,
+  );
+  // Rows are [time in seconds, open, high, low, close, volume], newest first.
+  const rows = (res?.value.data?.attributes?.ohlcv_list ?? []).map((r) => [Number(r[0]) * 1000, Number(r[4])]);
+  return dailyPoints(rows);
 }
 
 // ---------- Token safety ----------

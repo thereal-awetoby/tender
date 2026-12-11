@@ -16,6 +16,10 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 - **Liquidity warning**: pool depth, 24h volume and the price impact of the actual swap route. It stays on screen while the token is selected.
 - **Receive USDC**: if the freelancer turns it on, the client's token is swapped to USDC inside the payment transaction (Jupiter), and the freelancer receives the exact invoice value.
 - **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, a chart of what came in each month, invoice history with filters, due and overdue invoices, when each client opened their link, and CSV export. Cancel an unpaid invoice and its link stops taking payments.
+- **Clients** (`/dashboard/clients`): every client with what they paid, what they owe, overdue invoices and how many days they usually take to pay. Remind them on WhatsApp, see their invoices, or start a new one for them.
+- **Wallet and cash out** (`/dashboard/wallet`): the wallet's tokens valued in USD, NGN, EUR or GBP at CoinGecko prices, and services that turn USDC on Solana into bank money (PAJ Cash and Bitget Wallet for naira; Kraken and Coinbase for dollars, euros and pounds). Tender links to them and holds nothing.
+- **Rates** (`/rates`): convert any amount between naira, dollars, euros, pounds and Solana tokens, see what USDC was worth in each currency over the last 30 days, and start an invoice for the amount.
+- **Token pages** (`/tokens/[mint]`): price chart for the last 30 days, liquidity, volume, holders, pools and the safety checks, for any Solana token CoinGecko tracks. The payment page links to them.
 - **Templates**: save an invoice as a template and start the next one from it.
 - **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount. The dashboard has a QR code for it to print or show.
 - **PDFs**: every invoice downloads as a PDF with its pay link, and every paid invoice has a receipt.
@@ -30,6 +34,23 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 - With USDC on, the swap is sized for the exact invoice value plus a buffer for price movement. Anything left over from the swap stays with the payer as USDC.
 - Every quote has its own reference key. The payment transaction carries it, so Tender finds the payment on-chain and marks the invoice paid.
 
+## CoinGecko API
+
+The key stays on the server. Responses are cached in memory for between 15 seconds and 30 minutes, depending on how fast the data changes.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/exchange_rates` | Locking an invoice's dollar value; the converter |
+| `/simple/price` | 24h change of the listed tokens |
+| `/coins/usd-coin/market_chart` | The 30-day dollar rate in NGN, EUR and GBP |
+| `/onchain/networks/solana/tokens/{mint}` | A token's price, liquidity and volume |
+| `/onchain/networks/solana/tokens/multi/{mints}` | Prices for the listed tokens and for wallet balances |
+| `/onchain/networks/solana/tokens/{mint}/info` | GT Score, mint and freeze authority, honeypot flag, holders |
+| `/onchain/networks/solana/tokens/{mint}/pools` | Pools on token pages; the pool for the price chart |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/day` | The 30-day price chart on token pages |
+| `/onchain/search/pools` | Finding any Solana token by name, ticker or address |
+| `/onchain/wallets/{address}/balances` | The payer's tokens on the payment page; the freelancer's wallet |
+
 ## Project structure
 
 ```
@@ -38,6 +59,10 @@ app/
   create/page.tsx                   create an invoice
   pay/[id]/page.tsx                 payment page
   dashboard/page.tsx                history, totals, templates, Pay Me page settings
+  dashboard/clients/page.tsx        clients: paid, owed, days to pay
+  dashboard/wallet/page.tsx         balance in your currency, cash-out services
+  rates/page.tsx                    converter and 30-day dollar rate
+  tokens/[mint]/page.tsx            a token's chart, pools and safety
   profile/[username]/page.tsx       public Pay Me page
   actions.json/route.ts             Blink rules
   api/invoices/route.ts             POST: create and lock an invoice
@@ -57,10 +82,11 @@ app/
 components/                         UI
 lib/
   rate-lock.ts      integer money math
-  coingecko.ts      exchange rates, token prices, safety data
+  coingecko.ts      exchange rates, rate history, token prices, pools, price history, safety data
+  rates.ts          converter maths and chart axes
   safety.ts         safety and liquidity verdicts
   quote.ts          5-minute token quotes
-  holdings.ts       the payer's wallet, priced, and what covers the invoice
+  holdings.ts       wallets priced: the payer's against an invoice, the freelancer's in full
   jupiter.ts        swap instructions for USDC conversion
   solana-pay.ts     builds payment transactions, finds payments
   session.ts        wallet sign-in

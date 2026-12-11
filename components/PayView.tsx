@@ -139,7 +139,7 @@ export default function PayView(p: PayViewProps) {
 
                 {result && (
                   <div className="result" key={quote?.id ?? result.token.mint}>
-                    <TokenSafetyBadge report={result.safety} symbol={result.token.symbol} />
+                    <TokenSafetyBadge report={result.safety} symbol={result.token.symbol} mint={result.token.mint} />
                     <LiquidityWarning report={result.liquidity} />
 
                     {result.blocked && <p className="notice notice-strong">{result.blocked}</p>}

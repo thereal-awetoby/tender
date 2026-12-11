@@ -16,6 +16,7 @@ export default function SiteFooter() {
           <div className="footer-col">
             <h5>Product</h5>
             <Link href="/create">Create invoice</Link>
+            <Link href="/rates">Rates and converter</Link>
             <Link href="/#how-it-works">How it works</Link>
           </div>
 

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import CoinGeckoCredit from '@/components/CoinGeckoCredit';
 import HeroSheet from '@/components/HeroSheet';
 import Ticker from '@/components/Ticker';
-import { ArrowIcon, DropIcon, LockIcon, ReceiptIcon, SearchIcon, ShieldIcon, SwapIcon } from '@/components/icons';
+import { ArrowIcon, BankIcon, ChartIcon, DropIcon, LockIcon, ReceiptIcon, SearchIcon, ShieldIcon, SwapIcon } from '@/components/icons';
 import { getCuratedTokens, getFiatRates } from '@/lib/coingecko';
 import { CURATED_TOKENS, SOL_MINT } from '@/lib/config';
 import { formatFiat, formatPrice, formatRate, formatRateValue, formatUsdMicros } from '@/lib/format';
@@ -93,6 +93,28 @@ export default async function Home() {
         ['Overdue', 'Flagged on the dashboard'],
         ['Opened', 'When the client sees the link'],
         ['Export', 'PDF and CSV'],
+      ],
+    },
+    {
+      n: '07',
+      icon: <ChartIcon />,
+      kicker: 'Rates',
+      title: 'Check the rate before you bill.',
+      rows: [
+        ['Converter', 'Naira, dollars, euros, pounds, tokens'],
+        ['Dollar rate', 'Last 30 days'],
+        ['Any token', 'Chart, pools and safety'],
+      ],
+    },
+    {
+      n: '08',
+      icon: <BankIcon />,
+      kicker: 'Your money',
+      title: 'Clients, balance and cash out.',
+      rows: [
+        ['Clients', 'Paid, owed, days to pay'],
+        ['Wallet', 'Valued in your currency'],
+        ['Cash out', 'Where USDC becomes bank money'],
       ],
     },
   ];

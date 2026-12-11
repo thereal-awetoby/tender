@@ -6,6 +6,12 @@ export const USDC_DECIMALS = 6;
 export const FIAT_CURRENCIES = ['USD', 'NGN', 'EUR', 'GBP'] as const;
 export type FiatCurrency = (typeof FIAT_CURRENCIES)[number];
 export const FIAT_SYMBOLS: Record<FiatCurrency, string> = { USD: '$', NGN: '₦', EUR: '€', GBP: '£' };
+export const FIAT_NAMES: Record<FiatCurrency, string> = {
+  USD: 'US dollar',
+  NGN: 'Nigerian naira',
+  EUR: 'Euro',
+  GBP: 'British pound',
+};
 
 /** When an invoice can be due, in days from creation. 0 means on receipt. */
 export const DUE_OPTIONS = [
@@ -54,3 +60,24 @@ export const STABLECOIN_ISSUERS: Record<string, string> = {
   [USDC_MINT]: 'Circle',
   [USDT_MINT]: 'Tether',
 };
+
+/**
+ * Places that turn USDC on Solana into money in a bank account. Tender links to them and
+ * holds nothing itself; each sets its own rate and fees.
+ */
+export const OFF_RAMPS: { NGN: OffRamp[]; OTHER: OffRamp[] } = {
+  NGN: [
+    { name: 'PAJ Cash', note: 'Built on Solana. Pays Solana tokens out to Nigerian bank accounts.', url: 'https://paj.cash' },
+    { name: 'Bitget Wallet', note: 'Bank Transfer sends USDC on Solana to Nigerian banks.', url: 'https://web3.bitget.com' },
+  ],
+  OTHER: [
+    { name: 'Kraken', note: 'Takes USDC on Solana. Sell it, then withdraw to your bank.', url: 'https://www.kraken.com' },
+    { name: 'Coinbase', note: 'Takes USDC on Solana. Sell it, then withdraw to your bank.', url: 'https://www.coinbase.com' },
+  ],
+};
+
+export interface OffRamp {
+  name: string;
+  note: string;
+  url: string;
+}

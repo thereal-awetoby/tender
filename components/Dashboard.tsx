@@ -4,13 +4,15 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AccountingSummary from './AccountingSummary';
-import { ArrowIcon, DownloadIcon, LogoutIcon, WalletIcon } from './icons';
+import DashHead from './DashHead';
+import DashTabs from './DashTabs';
+import { ArrowIcon, DownloadIcon } from './icons';
 import InvoiceHistory from './InvoiceHistory';
 import MonthlyChart from './MonthlyChart';
 import Notice, { type NoticeData } from './Notice';
 import ProfileCard from './ProfileCard';
 import TemplateList from './TemplateList';
-import { formatFiat, shortAddress } from '@/lib/format';
+import { formatFiat } from '@/lib/format';
 import type { HistoryItem, PublicProfile, PublicTemplate } from '@/lib/types';
 
 const POLL_MS = 10_000;
@@ -41,6 +43,7 @@ export default function Dashboard({
   templates,
   appUrl,
   lastName,
+  initialQuery = '',
 }: {
   wallet: string;
   profile: PublicProfile | null;
@@ -49,6 +52,8 @@ export default function Dashboard({
   appUrl: string;
   /** Name from the newest invoice, to prefill the Pay Me page. */
   lastName: string | null;
+  /** Search to start with, e.g. a client's name from the Clients tab. */
+  initialQuery?: string;
 }) {
   const router = useRouter();
   const [notice, setNotice] = useState<NoticeData | null>(null);
@@ -109,58 +114,39 @@ export default function Dashboard({
     return () => clearInterval(timer);
   }, [pendingKey, router, notify]);
 
-  async function signOut() {
-    await fetch('/api/auth/signout', { method: 'POST' }).catch(() => undefined);
-    router.refresh();
-  }
-
   return (
     <div className="page-quiet">
-      <header className="wrap page-head dash-head">
-        <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1 className="page-title">{profile?.displayName ?? 'Your invoices'}</h1>
-          <div className="dash-who">
-            <span className="wallet-chip" title={wallet}>
-              <WalletIcon size={16} />
-              <span className="code">{shortAddress(wallet)}</span>
-            </span>
-            <button
-              type="button"
-              className="icon-btn icon-btn-sm"
-              aria-label="Sign out"
-              data-tip="Sign out"
-              onClick={signOut}
-            >
-              <LogoutIcon />
-            </button>
-          </div>
-        </div>
-        <div className="dash-actions">
-          {history.length > 0 && (
-            <a
-              href="/api/dashboard/export"
-              className="icon-btn icon-btn-lg"
-              aria-label="Export invoices as CSV"
-              data-tip="Export CSV"
-              download
-            >
-              <DownloadIcon />
-            </a>
-          )}
-          <Link href="/create" className="btn btn-primary">
-            New invoice
-            <ArrowIcon />
-          </Link>
-        </div>
-      </header>
+      <DashHead
+        wallet={wallet}
+        title={profile?.displayName ?? 'Your invoices'}
+        actions={
+          <>
+            {history.length > 0 && (
+              <a
+                href="/api/dashboard/export"
+                className="icon-btn icon-btn-lg"
+                aria-label="Export invoices as CSV"
+                data-tip="Export CSV"
+                download
+              >
+                <DownloadIcon />
+              </a>
+            )}
+            <Link href="/create" className="btn btn-primary">
+              New invoice
+              <ArrowIcon />
+            </Link>
+          </>
+        }
+      />
+      <DashTabs current="invoices" />
 
       <div className="wrap page-body">
         <AccountingSummary items={history} />
         <div className="app-grid dash-grid">
           <div className="dash-main">
             {history.some((h) => h.status === 'paid') && <MonthlyChart items={history} />}
-            <InvoiceHistory items={history} appUrl={appUrl} onNotice={notify} />
+            <InvoiceHistory items={history} appUrl={appUrl} onNotice={notify} initialQuery={initialQuery} />
           </div>
           <aside className="dash-aside">
             <ProfileCard profile={profile} appUrl={appUrl} suggestedName={lastName} />

@@ -23,7 +23,8 @@ export default function TokenSearch({
   selected: string | null;
   disabled: boolean;
   autoFocus?: boolean;
-  onSelect: (mint: string) => void;
+  /** The token comes along when it was picked from the results; a pasted address arrives alone. */
+  onSelect: (mint: string, token?: SearchToken) => void;
 }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ status: 'idle' });
@@ -57,7 +58,7 @@ export default function TokenSearch({
   function submit(e: FormEvent) {
     e.preventDefault();
     if (isAddress) onSelect(q);
-    else if (state.status === 'done' && state.tokens.length > 0) onSelect(state.tokens[0].mint);
+    else if (state.status === 'done' && state.tokens.length > 0) onSelect(state.tokens[0].mint, state.tokens[0]);
   }
 
   return (
@@ -107,7 +108,7 @@ export default function TokenSearch({
                   className={`hold${on ? ' on' : ''}`}
                   aria-pressed={on}
                   disabled={disabled}
-                  onClick={() => onSelect(t.mint)}
+                  onClick={() => onSelect(t.mint, t)}
                 >
                   <TokenAvatar symbol={t.symbol} image={t.image} />
                   <span className="hold-main">
