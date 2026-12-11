@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import CoinGeckoCredit from '@/components/CoinGeckoCredit';
 import HeroSheet from '@/components/HeroSheet';
+import PaidWith from '@/components/PaidWith';
 import Ticker from '@/components/Ticker';
 import { ArrowIcon, BankIcon, ChartIcon, DropIcon, LockIcon, ReceiptIcon, SearchIcon, ShieldIcon, SwapIcon } from '@/components/icons';
 import { getCuratedTokens, getFiatRates } from '@/lib/coingecko';
 import { CURATED_TOKENS, SOL_MINT } from '@/lib/config';
 import { formatFiat, formatPrice, formatRate, formatRateValue, formatUsdMicros } from '@/lib/format';
 import { usdMicrosFromFiat } from '@/lib/rate-lock';
+import { getPaidStats } from '@/lib/stats';
 import type { TokenOption } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +16,12 @@ export const dynamic = 'force-dynamic';
 const EXAMPLE_NGN = '150000';
 
 export default async function Home() {
-  const [tokensResult, ratesResult] = await Promise.allSettled([getCuratedTokens(), getFiatRates()]);
+  const [tokensResult, ratesResult, paidResult] = await Promise.allSettled([
+    getCuratedTokens(),
+    getFiatRates(),
+    getPaidStats(),
+  ]);
+  const paid = paidResult.status === 'fulfilled' ? paidResult.value : null;
   const tokens: TokenOption[] =
     tokensResult.status === 'fulfilled'
       ? tokensResult.value
@@ -239,6 +246,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {paid && <PaidWith stats={paid} />}
 
       <section className="section">
         <div className="wrap">
