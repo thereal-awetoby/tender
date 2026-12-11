@@ -12,7 +12,8 @@ export default function SiteHeader() {
           <Link href="/rates">Rates</Link>
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/create" className="btn btn-primary btn-sm">
-            Create<span className="nav-cta-more"> invoice</span>
+            <span className="nav-cta-long">Create invoice</span>
+            <span className="nav-cta-short">Create</span>
           </Link>
         </nav>
       </div>

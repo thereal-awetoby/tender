@@ -2,6 +2,7 @@ import Link from 'next/link';
 import CoinGeckoCredit from '@/components/CoinGeckoCredit';
 import HeroSheet from '@/components/HeroSheet';
 import PaidWith from '@/components/PaidWith';
+import Reveal from '@/components/Reveal';
 import Ticker from '@/components/Ticker';
 import { ArrowIcon, BankIcon, ChartIcon, DropIcon, LockIcon, ReceiptIcon, SearchIcon, ShieldIcon, SwapIcon } from '@/components/icons';
 import { getCuratedTokens, getFiatRates } from '@/lib/coingecko';
@@ -128,6 +129,7 @@ export default async function Home() {
 
   return (
     <>
+      <Reveal />
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
@@ -188,7 +190,7 @@ export default async function Home() {
 
       <section className="section">
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head reveal">
             <p className="eyebrow">On every invoice</p>
             <h2 className="section-title">What each side gets.</h2>
             <p className="section-lede">
@@ -197,7 +199,7 @@ export default async function Home() {
           </div>
           <div className="features">
             {features.map((f) => (
-              <article key={f.n} className="card feature">
+              <article key={f.n} className="card feature reveal">
                 <div className="feature-top">
                   <span className="feature-icon">{f.icon}</span>
                   <span className="sheet-k">{f.kicker}</span>
@@ -219,7 +221,7 @@ export default async function Home() {
 
       <section className="section" id="how-it-works">
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head reveal">
             <p className="eyebrow">How it works</p>
             <h2 className="section-title">From invoice to paid in one transaction.</h2>
           </div>
@@ -237,7 +239,7 @@ export default async function Home() {
                 d: 'They pick a token, see its checks and pay from their wallet. Tender confirms the payment on Solana.',
               },
             ].map((s) => (
-              <div key={s.n} className="card step">
+              <div key={s.n} className="card step reveal">
                 <div className="step-num">{s.n}</div>
                 <h3>{s.t}</h3>
                 <p>{s.d}</p>
@@ -251,7 +253,7 @@ export default async function Home() {
 
       <section className="section">
         <div className="wrap">
-          <div className="cta-panel">
+          <div className="cta-panel reveal">
             <p className="eyebrow">Get started</p>
             <h2 className="section-title">Send your first invoice.</h2>
             <p className="section-lede">You need a Solana wallet to receive the money. Your client needs one to pay.</p>
