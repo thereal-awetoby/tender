@@ -1,25 +1,39 @@
-import type { Metadata } from "next";
-import CreateInvoiceForm from "@/components/CreateInvoiceForm";
+import type { Metadata } from 'next';
+import CreateInvoiceForm from '@/components/CreateInvoiceForm';
+import { getFiatRates } from '@/lib/coingecko';
+import { getProfileByWallet, listTemplates, toPublicTemplate } from '@/lib/db';
+import { getSessionWallet } from '@/lib/session';
+import type { FiatRates, ProfileRow, TemplateRow } from '@/lib/types';
 
-export const metadata: Metadata = {
-  title: "Create an invoice — Solana Invoice",
-  description: "Create a crypto invoice in USD, NGN, EUR, or GBP and get paid in any Solana token.",
-};
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'New invoice' };
 
-export default function CreatePage() {
+export default async function CreatePage({ searchParams }: { searchParams: { template?: string } }) {
+  const wallet = getSessionWallet();
+  const [rates, profile, templates] = await Promise.all([
+    getFiatRates().catch((): FiatRates | null => null), // the form explains the degraded state
+    wallet ? getProfileByWallet(wallet).catch((): ProfileRow | null => null) : null,
+    wallet ? listTemplates(wallet).catch((): TemplateRow[] => []) : [],
+  ]);
+
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <p className="text-xs font-semibold tracking-wide uppercase text-brand mb-2">New invoice</p>
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          Create an invoice
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-muted leading-relaxed">
-          Set your amount in your local currency. We&apos;ll lock the USD value at the live rate
-          and generate a payment link for your client.
+    <div className="page-quiet">
+      <header className="wrap page-head">
+        <p className="eyebrow">New invoice</p>
+        <h1 className="page-title">Create an invoice</h1>
+        <p className="page-sub">
+          Bill in your own currency. The value locks when you create the invoice and never changes.
         </p>
+      </header>
+      <div className="wrap page-body">
+        <CreateInvoiceForm
+          rates={rates}
+          signedInWallet={wallet}
+          templates={templates.map(toPublicTemplate)}
+          profileName={profile?.display_name ?? null}
+          initialTemplateId={searchParams.template ?? null}
+        />
       </div>
-      <CreateInvoiceForm />
     </div>
   );
 }

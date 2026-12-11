@@ -1,88 +1,38 @@
-import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { Inter, Inter_Tight, JetBrains_Mono } from 'next/font/google';
+import '@solana/wallet-adapter-react-ui/styles.css';
+import './globals.css';
+import Backdrop from '@/components/Backdrop';
+import { APP_URL } from '@/lib/config';
+import SiteFooter from '@/components/SiteFooter';
+import SiteHeader from '@/components/SiteHeader';
+import WalletProviders from '@/components/WalletProviders';
+
+const display = Inter_Tight({ subsets: ['latin'], variable: '--font-display' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
-  title: "Solana Invoice — Get paid in crypto, simply",
-  description:
-    "Create a crypto invoice, share a link, and get paid in any Solana token. Non-custodial, with live rates and safety checks powered by CoinGecko.",
-  icons: {
-    icon: "/icon.svg",
-  },
+  metadataBase: new URL(APP_URL),
+  title: { default: 'Tender — Invoice in your currency, get paid in any token', template: '%s · Tender' },
+  twitter: { card: 'summary_large_image' },
+  description: 'Invoice in USD, NGN, EUR or GBP and get paid in any Solana token, with the value locked from the start.',
+  icons: { icon: '/icon.svg' },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#0f766e",
-};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b0b0a' };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="antialiased">
-        <div className="min-h-dvh flex flex-col">
-          <header className="px-4 py-4 sm:px-6">
-            <div className="mx-auto max-w-3xl flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center shadow-sm">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="text-white"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M7 3h7l5 5v13H7V3z"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M14 3v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                    <path
-                      d="M9.5 14.5h5M9.5 17.5h3"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-                <span className="font-semibold text-[17px] tracking-tight text-ink">
-                  Solana Invoice
-                </span>
-              </Link>
-              <Link
-                href="/create"
-                className="text-sm font-medium text-brand hover:text-brand-dark transition-colors"
-              >
-                Create invoice
-              </Link>
-            </div>
-          </header>
-
-          <main className="flex-1 px-4 pb-10 sm:px-6">{children}</main>
-
-          <footer className="px-4 py-6 sm:px-6 border-t border-line/70">
-            <div className="mx-auto max-w-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted">
-              <p>
-                Non-custodial invoicing on Solana. Payments go directly to your wallet.
-              </p>
-              <p>
-                Data by{" "}
-                <a
-                  href="https://www.coingecko.com/en/api"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-ink/70 hover:text-brand underline decoration-line underline-offset-2"
-                >
-                  CoinGecko API
-                </a>
-              </p>
-            </div>
-          </footer>
-        </div>
+    <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable}`}>
+      <body>
+        <Backdrop />
+        <WalletProviders>
+          <SiteHeader />
+          <main>{children}</main>
+          <SiteFooter />
+        </WalletProviders>
       </body>
     </html>
   );

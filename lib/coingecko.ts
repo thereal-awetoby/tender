@@ -1,245 +1,186 @@
-import { toPlainDecimal } from "./money";
+import 'server-only';
+import { CURATED_TOKENS, FIAT_CURRENCIES, type FiatCurrency } from './config';
+import type { FiatRates, TokenOption, TokenSafetyData } from './types';
 
-const DEFAULT_BASE = "https://pro-api.coingecko.com/api/v3";
+// Pro/Analyst plan by default (the hackathon key). COINGECKO_API_BASE=https://api.coingecko.com/api/v3
+// switches to the free Demo plan. The key never leaves the server.
+const BASE = (process.env.COINGECKO_API_BASE || 'https://pro-api.coingecko.com/api/v3').replace(/\/+$/, '');
+const KEY_HEADER = BASE.includes('pro-api.') ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key';
 
-function base(): string {
-  return (process.env.COINGECKO_API_BASE || DEFAULT_BASE).replace(/\/$/, "");
-}
+export class CoinGeckoError extends Error {}
 
-function headers(): Record<string, string> {
-  const h: Record<string, string> = { accept: "application/json" };
+const cache = new Map<string, { at: number; value: unknown }>();
+
+async function cg<T>(path: string, ttlMs: number): Promise<{ value: T; at: number } | null> {
+  const hit = cache.get(path);
+  if (hit && Date.now() - hit.at < ttlMs) return { value: hit.value as T, at: hit.at };
+
   const key = process.env.COINGECKO_API_KEY;
-  if (key) {
-    // Analyst/Pro uses the pro host; demo uses the public host.
-    if (base().includes("pro-api")) h["x-cg-pro-api-key"] = key;
-    else h["x-cg-demo-api-key"] = key;
-  }
-  return h;
-}
+  if (!key) throw new CoinGeckoError('COINGECKO_API_KEY is not set');
 
-async function cgFetch<T>(path: string, revalidateSeconds = 30): Promise<T> {
-  const url = `${base()}${path}`;
-  const res = await fetch(url, {
-    headers: headers(),
-    next: { revalidate: revalidateSeconds },
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`CoinGecko ${res.status} ${path}: ${body.slice(0, 200)}`);
-  }
-  return (await res.json()) as T;
-}
-
-// ---------- FX rates ----------
-
-export type FxCurrency = "USD" | "NGN" | "EUR" | "GBP";
-
-interface ExchangeRatesResponse {
-  rates: Record<string, { name: string; unit: string; value: number; type: string }>;
-}
-
-/**
- * Returns fiat units per 1 USD for the given currency.
- * Uses CoinGecko /exchange_rates (BTC-relative) and derives the cross rate.
- */
-export async function getFiatPerUsd(currency: FxCurrency): Promise<string> {
-  if (currency === "USD") return "1";
-  const data = await cgFetch<ExchangeRatesResponse>("/exchange_rates", 60);
-  const usd = data.rates["usd"];
-  const target = data.rates[currency.toLowerCase()];
-  if (!usd || !target) {
-    throw new Error(`CoinGecko exchange_rates missing ${currency} or USD`);
-  }
-  // fiat per USD = (BTC in fiat) / (BTC in USD)
-  const fiatPerUsd = target.value / usd.value;
-  if (!Number.isFinite(fiatPerUsd) || fiatPerUsd <= 0) {
-    throw new Error(`Invalid FX rate for ${currency}`);
-  }
-  // Return a high-precision plain decimal string (not scientific notation).
-  // Use enough sig figs for a reliable lock.
-  return toPlainDecimal(Number(fiatPerUsd.toPrecision(12)));
-}
-
-// ---------- Token price ----------
-
-interface OnchainSimplePriceResponse {
-  data?: {
-    attributes?: {
-      token_prices?: Record<string, string | number | null>;
-    };
-  };
-}
-
-interface SimpleTokenPriceResponse {
-  [contractAddress: string]: { usd?: number };
-}
-
-/**
- * Get the USD price for a Solana token mint. Returns a plain decimal string or null.
- */
-export async function getTokenPriceUsd(mint: string): Promise<string | null> {
-  // Try on-chain simple price first (best for arbitrary Solana tokens).
+  let res: Response;
   try {
-    const data = await cgFetch<OnchainSimplePriceResponse>(
-      `/onchain/simple/networks/solana/token_price/${encodeURIComponent(mint)}`,
-      30,
-    );
-    const prices = data?.data?.attributes?.token_prices ?? {};
-    // key may be lowercased
-    const raw = prices[mint] ?? prices[mint.toLowerCase()];
-    if (raw !== undefined && raw !== null && raw !== "") {
-      const n = typeof raw === "number" ? raw : Number(raw);
-      if (Number.isFinite(n) && n > 0) return toPlainDecimal(raw);
-    }
+    res = await fetch(`${BASE}${path}`, {
+      headers: { accept: 'application/json', [KEY_HEADER]: key },
+      cache: 'no-store',
+    });
   } catch {
-    // fall through to classic endpoint
+    throw new CoinGeckoError('CoinGecko is unreachable');
   }
+  if (res.status === 404) return null;
+  if (!res.ok) throw new CoinGeckoError(`CoinGecko returned ${res.status} for ${path.split('?')[0]}`);
 
-  // Fallback: classic simple token price.
-  try {
-    const data = await cgFetch<SimpleTokenPriceResponse>(
-      `/simple/token_price/solana?contract_addresses=${encodeURIComponent(mint)}&vs_currencies=usd`,
-      30,
-    );
-    const entry = data[mint] ?? data[mint.toLowerCase()];
-    if (entry?.usd && Number.isFinite(entry.usd) && entry.usd > 0) {
-      return toPlainDecimal(entry.usd);
-    }
-  } catch {
-    // ignore
-  }
-
-  return null;
+  const value = (await res.json()) as T;
+  const at = Date.now();
+  cache.set(path, { at, value });
+  return { value, at };
 }
 
-// ---------- Token market / liquidity data ----------
-
-export interface TokenMarketData {
-  priceUsd: string | null;
-  name: string | null;
-  symbol: string | null;
-  decimals: number | null;
-  imageUrl: string | null;
-  totalReserveUsd: number | null;
-  volumeH24Usd: number | null;
-  fdvUsd: number | null;
-}
-
-interface OnchainTokenResponse {
-  data?: {
-    attributes?: {
-      address?: string;
-      name?: string;
-      symbol?: string;
-      decimals?: number;
-      image_url?: string;
-      price_usd?: string | null;
-      fdv_usd?: string | null;
-      total_reserve_in_usd?: string | null;
-      volume_usd?: { h24?: string | null } | null;
-      market_cap_usd?: string | null;
-    };
-  };
-}
-
-function numOrNull(v: unknown): number | null {
-  if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : Number(v);
+function num(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-export async function getTokenMarketData(mint: string): Promise<TokenMarketData | null> {
-  try {
-    const data = await cgFetch<OnchainTokenResponse>(
-      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}`,
-      30,
-    );
-    const a = data?.data?.attributes;
-    if (!a) return null;
-    const priceNum = numOrNull(a.price_usd);
-    return {
-      priceUsd: priceNum && priceNum > 0 ? toPlainDecimal(a.price_usd as string) : null,
-      name: a.name ?? null,
-      symbol: a.symbol ?? null,
-      decimals: typeof a.decimals === "number" ? a.decimals : null,
-      imageUrl: a.image_url ?? null,
-      totalReserveUsd: numOrNull(a.total_reserve_in_usd),
-      volumeH24Usd: numOrNull(a.volume_usd?.h24),
-      fdvUsd: numOrNull(a.fdv_usd),
-    };
-  } catch {
-    return null;
-  }
+function imageUrl(v: unknown): string | null {
+  return typeof v === 'string' && v.startsWith('http') ? v : null;
 }
 
-// ---------- Token safety / GT score ----------
+// ---------- Fiat rates ----------
 
-export interface TokenSafetyData {
-  gtScore: number | null;
-  mintAuthority: string | null;
-  freezeAuthority: string | null;
-  isHoneypot: boolean | null;
-  holderCount: number | null;
-  top10HolderPct: number | null;
-  imageUrl: string | null;
+export async function getFiatRates(): Promise<FiatRates> {
+  const res = await cg<{ rates: Record<string, { value: number }> }>('/exchange_rates', 60_000);
+  const usd = res?.value.rates?.usd?.value;
+  if (!res || !usd) throw new CoinGeckoError('No USD rate from CoinGecko');
+
+  const perUsd = { USD: '1' } as Record<FiatCurrency, string>;
+  for (const c of FIAT_CURRENCIES) {
+    if (c === 'USD') continue;
+    const v = res.value.rates[c.toLowerCase()]?.value;
+    if (!v) throw new CoinGeckoError(`No ${c} rate from CoinGecko`);
+    perUsd[c] = (v / usd).toFixed(8);
+  }
+  return { perUsd, fetchedAt: new Date(res.at).toISOString() };
+}
+
+// ---------- Token market data ----------
+
+interface CgTokenAttributes {
+  address: string;
+  coingecko_coin_id?: string | null;
   name: string | null;
   symbol: string | null;
+  decimals: number | null;
+  image_url: string | null;
+  price_usd: string | null;
+  total_reserve_in_usd: string | null;
+  volume_usd: { h24: string | null } | null;
 }
 
-interface OnchainTokenInfoResponse {
-  data?: {
-    attributes?: {
-      name?: string;
-      symbol?: string;
-      image_url?: string;
-      gt_score?: number | null;
-      mint_authority?: string | null;
-      freeze_authority?: string | null;
-      is_honeypot?: boolean | string | null;
-      holders?: {
-        count?: number | null;
-        distribution_percentage?: {
-          top_10?: string | number | null;
-          [k: string]: unknown;
-        } | null;
-      } | null;
-    };
+export interface TokenMarket {
+  mint: string;
+  coingeckoId: string | null;
+  name: string | null;
+  symbol: string | null;
+  image: string | null;
+  priceUsd: string | null;
+  reserveUsd: number | null;
+  volume24hUsd: number | null;
+}
+
+function toMarket(a: CgTokenAttributes): TokenMarket {
+  const price = a.price_usd != null && Number(a.price_usd) > 0 ? String(a.price_usd) : null;
+  return {
+    mint: a.address,
+    coingeckoId: a.coingecko_coin_id ?? null,
+    name: a.name,
+    symbol: a.symbol,
+    image: imageUrl(a.image_url),
+    priceUsd: price,
+    reserveUsd: num(a.total_reserve_in_usd),
+    volume24hUsd: num(a.volume_usd?.h24),
   };
 }
 
-function boolOrNull(v: unknown): boolean | null {
-  if (v === null || v === undefined) return null;
-  if (typeof v === "boolean") return v;
-  if (typeof v === "string") {
-    const s = v.toLowerCase();
-    if (s === "true" || s === "yes" || s === "1") return true;
-    if (s === "false" || s === "no" || s === "0") return false;
-  }
-  return null;
+/** Price, liquidity and volume for one Solana token. Null if CoinGecko doesn't track it. */
+export async function getTokenMarket(mint: string): Promise<TokenMarket | null> {
+  const res = await cg<{ data: { attributes: CgTokenAttributes } }>(
+    `/onchain/networks/solana/tokens/${mint}`,
+    30_000,
+  );
+  return res ? toMarket(res.value.data.attributes) : null;
 }
 
-export async function getTokenSafetyData(mint: string): Promise<TokenSafetyData | null> {
-  try {
-    const data = await cgFetch<OnchainTokenInfoResponse>(
-      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/info`,
-      60,
-    );
-    const a = data?.data?.attributes;
-    if (!a) return null;
-    const dist = a.holders?.distribution_percentage;
-    const top10 = dist?.top_10;
-    return {
-      gtScore: typeof a.gt_score === "number" ? a.gt_score : null,
-      mintAuthority: a.mint_authority ?? null,
-      freezeAuthority: a.freeze_authority ?? null,
-      isHoneypot: boolOrNull(a.is_honeypot),
-      holderCount: typeof a.holders?.count === "number" ? a.holders.count : null,
-      top10HolderPct: numOrNull(top10),
-      imageUrl: a.image_url ?? null,
-      name: a.name ?? null,
-      symbol: a.symbol ?? null,
-    };
-  } catch {
-    return null;
+/** Live prices, 24h change and logos for the tokens on the landing ticker and payment page. */
+export async function getCuratedTokens(): Promise<TokenOption[]> {
+  const res = await cg<{ data: { attributes: CgTokenAttributes }[] }>(
+    `/onchain/networks/solana/tokens/multi/${CURATED_TOKENS.map((t) => t.mint).join(',')}`,
+    60_000,
+  );
+  const byMint = new Map((res?.value.data ?? []).map((d) => [d.attributes.address, toMarket(d.attributes)]));
+
+  // 24h change comes from CoinGecko's aggregated price for each listed coin. Optional extra.
+  const ids = Array.from(new Set(CURATED_TOKENS.map((t) => byMint.get(t.mint)?.coingeckoId).filter(Boolean)));
+  let changes: Record<string, { usd_24h_change?: number | null }> = {};
+  if (ids.length > 0) {
+    try {
+      const r = await cg<Record<string, { usd_24h_change?: number | null }>>(
+        `/simple/price?ids=${ids.join(',')}&vs_currencies=usd&include_24hr_change=true`,
+        60_000,
+      );
+      changes = r?.value ?? {};
+    } catch {
+      changes = {};
+    }
   }
+
+  return CURATED_TOKENS.map((t) => {
+    const m = byMint.get(t.mint);
+    const id = m?.coingeckoId;
+    return {
+      mint: t.mint,
+      symbol: t.symbol,
+      name: m?.name ?? null,
+      image: m?.image ?? null,
+      priceUsd: m?.priceUsd ?? null,
+      change24h: id ? num(changes[id]?.usd_24h_change) : null,
+    };
+  });
+}
+
+// ---------- Token safety ----------
+
+interface CgTokenInfo {
+  gt_score: number | null;
+  gt_verified?: boolean | null;
+  mint_authority: string | null;
+  freeze_authority: string | null;
+  is_honeypot: boolean | string | null;
+  holders?: {
+    count: number | null;
+    distribution_percentage?: Record<string, string | number | null> | null;
+  } | null;
+}
+
+function authority(v: string | null): 'yes' | 'no' | null {
+  return v === 'yes' ? 'yes' : v === 'no' ? 'no' : null;
+}
+
+/** GT Score, mint/freeze authority, honeypot flag and holder spread. Null if not tracked. */
+export async function getTokenSafety(mint: string): Promise<TokenSafetyData | null> {
+  const res = await cg<{ data: { attributes: CgTokenInfo } }>(
+    `/onchain/networks/solana/tokens/${mint}/info`,
+    5 * 60_000,
+  );
+  if (!res) return null;
+  const a = res.value.data.attributes;
+  return {
+    gtScore: num(a.gt_score),
+    gtVerified: a.gt_verified === true,
+    mintAuthority: authority(a.mint_authority),
+    freezeAuthority: authority(a.freeze_authority),
+    honeypot: a.is_honeypot === true ? true : a.is_honeypot === false ? false : null,
+    holdersCount: num(a.holders?.count),
+    top10Pct: num(a.holders?.distribution_percentage?.top_10),
+  };
 }
