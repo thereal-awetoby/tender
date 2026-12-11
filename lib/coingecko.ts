@@ -43,8 +43,9 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** A CoinGecko logo URL, or null for none. CoinGecko answers "missing.png" (or a placeholder URL) for tokens without a logo. */
 function imageUrl(v: unknown): string | null {
-  return typeof v === 'string' && v.startsWith('http') ? v : null;
+  return typeof v === 'string' && /^https:\/\//.test(v) && !/missing/i.test(v) ? v : null;
 }
 
 // ---------- Fiat rates ----------

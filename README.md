@@ -26,6 +26,7 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 - **Activity**: each invoice's timeline on the dashboard: sent, opened, each token the client picked, paid.
 - **Rates** (`/rates`): convert any amount between naira, dollars, euros, pounds and Solana tokens, see what USDC was worth in each currency over the last 30 days, and start an invoice for the amount.
 - **Token pages** (`/tokens/[mint]`): price chart for the last 30 days, liquidity, volume, holders, pools and the safety checks, for any Solana token CoinGecko tracks. The payment page links to them.
+- **Live on Tender**: the landing page counts every invoice paid through Tender, the dollar total, and the tokens people paid with, each linking to its token page.
 - **Templates**: save an invoice as a template and start the next one from it.
 - **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount. The dashboard has a QR code for it to print or show.
 - **PDFs**: every invoice downloads as a PDF with its pay link, and every paid invoice has a receipt.

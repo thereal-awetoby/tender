@@ -157,6 +157,13 @@ export interface SearchToken {
   liquidityUsd: number;
 }
 
+/** Every payment made through Tender, for the landing page: how many, how much, in which tokens. */
+export interface PaidStats {
+  invoices: number;
+  usdMicros: string;
+  tokens: { mint: string; symbol: string; image: string | null; count: number }[];
+}
+
 /** One thing that happened to an invoice, for its activity list. */
 export interface ActivityEvent {
   kind: 'created' | 'opened' | 'quoted' | 'paid' | 'cancelled';

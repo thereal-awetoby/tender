@@ -84,6 +84,20 @@ export async function getRecentQuotes(invoiceId: string, sinceIso: string, limit
   return (data as QuoteRow[]) ?? [];
 }
 
+/** Mint and symbol of every price lock that was paid, across all invoices. */
+export async function listPaidQuoteTokens(limit = 5000): Promise<{ mint: string; symbol: string }[]> {
+  const { data, error } = await db().from('payment_quotes').select('mint, symbol').eq('status', 'paid').limit(limit);
+  if (error) throw new Error(`Could not load paid tokens: ${error.message}`);
+  return (data as { mint: string; symbol: string }[]) ?? [];
+}
+
+/** The locked dollar value, in micros, of every paid invoice. */
+export async function listPaidInvoiceValues(limit = 10000): Promise<string[]> {
+  const { data, error } = await db().from('invoices').select('usd_micros').eq('status', 'paid').limit(limit);
+  if (error) throw new Error(`Could not load paid invoices: ${error.message}`);
+  return ((data as { usd_micros: number | string }[]) ?? []).map((r) => String(r.usd_micros));
+}
+
 /** Every price lock asked for on an invoice, newest first. */
 export async function listQuotesFor(invoiceId: string, limit = 30): Promise<QuoteRow[]> {
   const { data, error } = await db()
