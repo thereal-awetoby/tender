@@ -246,3 +246,27 @@ export const CoinIcon = ({ size }: P) => (
     <path d="M14.5 9.2a2.7 2.7 0 0 0-2.5-1.2c-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2a2.7 2.7 0 0 1-2.5-1.2M12 6.5V8M12 16v1.5" />
   </Line>
 );
+
+export const UsersIcon = ({ size }: P) => (
+  <Line size={size}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 19.5c.6-3.3 3.3-5.5 6.5-5.5s5.9 2.2 6.5 5.5" />
+    <path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4" />
+    <path d="M17.5 14.3c2.1.7 3.6 2.6 4 5.2" />
+  </Line>
+);
+
+export const BankIcon = ({ size }: P) => (
+  <Line size={size}>
+    <path d="M3.5 9.5 12 4.5l8.5 5" />
+    <path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7" />
+    <path d="M3.5 19.5h17" />
+  </Line>
+);
+
+export const ChartIcon = ({ size }: P) => (
+  <Line size={size}>
+    <path d="M3.5 4v16.5H20" />
+    <path d="m7 15 4-4.5 3 3L19.5 7" />
+  </Line>
+);

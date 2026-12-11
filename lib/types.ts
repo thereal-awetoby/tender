@@ -157,6 +157,31 @@ export interface SearchToken {
   liquidityUsd: number;
 }
 
+/** One pool a token trades in, from CoinGecko's on-chain data. */
+export interface TokenPool {
+  address: string;
+  name: string;
+  dex: string | null;
+  reserveUsd: number | null;
+  volume24hUsd: number | null;
+  /** This token's price in the pool. */
+  priceUsd: string | null;
+  /** 24h price change in percent, when the token is the pool's base token. */
+  change24h: number | null;
+}
+
+/** Something in the freelancer's wallet that has a market price. */
+export interface WalletAsset {
+  mint: string;
+  symbol: string;
+  name: string | null;
+  image: string | null;
+  decimals: number;
+  amountRaw: string;
+  priceUsd: string;
+  valueUsd: number;
+}
+
 /** A token in the payer's connected wallet, priced for one invoice. */
 export interface Holding {
   mint: string;

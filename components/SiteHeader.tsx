@@ -9,6 +9,7 @@ export default function SiteHeader() {
           <Logo />
         </Link>
         <nav className="nav" aria-label="Main">
+          <Link href="/rates">Rates</Link>
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/create" className="btn btn-primary btn-sm">
             Create invoice

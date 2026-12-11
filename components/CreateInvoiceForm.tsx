@@ -37,6 +37,7 @@ export default function CreateInvoiceForm({
   profileName = null,
   initialTemplateId = null,
   initialValues = null,
+  prefill = null,
   clientNames = [],
 }: {
   rates: FiatRates | null;
@@ -46,6 +47,8 @@ export default function CreateInvoiceForm({
   initialTemplateId?: string | null;
   /** Fields of an earlier invoice, when duplicating it. */
   initialValues?: InvoiceFormValues | null;
+  /** Some fields filled from a link, e.g. "Invoice this amount" on the rates page. */
+  prefill?: Partial<InvoiceFormValues> | null;
   /** Clients from the signed-in freelancer's earlier invoices, newest first. */
   clientNames?: string[];
 }) {
@@ -62,6 +65,7 @@ export default function CreateInvoiceForm({
         ...EMPTY,
         freelancerName: profileName ?? '',
         ...(initialTemplate ? fromTemplate(initialTemplate) : {}),
+        ...prefill,
       },
   );
   const [templateId, setTemplateId] = useState<string | null>(initialTemplate?.id ?? null);

@@ -157,3 +157,29 @@ export function formatPct(pct: number): string {
 export function shortAddress(address: string): string {
   return address.length > 10 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address;
 }
+
+/** Axis label for money: as many decimals as the gap between ticks needs, up to four. */
+export function formatAxisMoney(v: number, currency: FiatCurrency, step: number): string {
+  const digits = step > 0 ? Math.min(4, Math.max(0, -Math.floor(Math.log10(step) + 1e-9))) : 2;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(v);
+}
+
+/** "+1.24%" or "−0.30%" (a true minus sign), for price changes. */
+export function formatChange(pct: number): string {
+  return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%`;
+}
+
+/** Money that can be tiny: two decimals from 1 up, otherwise four significant digits ("₦0.03021"). */
+export function formatSmallMoney(v: number, currency: FiatCurrency): string {
+  const opts: Intl.NumberFormatOptions =
+    Math.abs(v) >= 1
+      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+      : { maximumSignificantDigits: 4 };
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...opts }).format(v);
+}

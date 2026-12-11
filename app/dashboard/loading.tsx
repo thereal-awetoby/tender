@@ -7,6 +7,9 @@ export default function LoadingDashboard() {
         <span className="bone bone-title" style={{ width: 'min(380px, 70%)' }} />
         <span className="bone" style={{ width: 130, height: 32, marginTop: 14, borderRadius: 999 }} />
       </header>
+      <div className="wrap dash-tabs">
+        <span className="bone" style={{ width: 'min(330px, 100%)', height: 44, borderRadius: 999 }} />
+      </div>
       <div className="wrap page-body">
         <div className="stats accounting">
           {Array.from({ length: 4 }, (_, i) => (
