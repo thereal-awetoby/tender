@@ -329,7 +329,6 @@ body:has(.page-quiet) .backdrop[data-ready] {
 }
 
 .hero-title {
-  margin-top: 22px;
   font-size: clamp(42px, 5.1vw, 66px);
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -3169,10 +3168,6 @@ button.hold:hover:not(:disabled) {
     min-height: 0;
     padding-top: calc(100lvh * 0.38);
     padding-bottom: 48px;
-  }
-
-  .hero-title {
-    margin-top: 18px;
   }
 
   .hero-sub {
