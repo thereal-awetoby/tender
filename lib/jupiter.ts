@@ -1,107 +1,95 @@
-import { USDC_MINT } from "./tokens";
+import 'server-only';
+import { AddressLookupTableAccount, PublicKey, TransactionInstruction } from '@solana/web3.js';
 
-const DEFAULT_BASE = "https://quote-api.jup.ag/v6";
+// Swap API V2, Router path: /build returns raw instructions we compose into our own transaction.
+const BASE = 'https://api.jup.ag/swap/v2';
 
-function base(): string {
-  return (process.env.JUPITER_API_BASE || DEFAULT_BASE).replace(/\/$/, "");
+export interface JupiterInstruction {
+  programId: string;
+  accounts: { pubkey: string; isSigner: boolean; isWritable: boolean }[];
+  data: string;
 }
 
-export interface JupiterQuote {
-  inputMint: string;
+export interface JupiterBuild {
   inAmount: string;
-  outputMint: string;
   outAmount: string;
   otherAmountThreshold: string;
-  swapMode: string;
-  slippageBps: number;
-  priceImpactPct: string;
-  routePlan: unknown[];
-  contextSlot?: number;
-  timeTaken?: number;
-  [k: string]: unknown;
+  computeBudgetInstructions: JupiterInstruction[];
+  setupInstructions: JupiterInstruction[];
+  swapInstruction: JupiterInstruction;
+  cleanupInstruction: JupiterInstruction | null;
+  otherInstructions?: JupiterInstruction[] | null;
+  addressesByLookupTableAddress: Record<string, string[]> | null;
 }
 
-export interface JupiterQuoteParams {
+export class JupiterError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function jupiterBuild(p: {
   inputMint: string;
   outputMint: string;
-  amount: string; // raw base units
-  slippageBps?: number;
-  swapMode?: "ExactIn" | "ExactOut";
-}
-
-/** Fetch a Jupiter swap quote. Returns null if no route found. */
-export async function getJupiterQuote(params: JupiterQuoteParams): Promise<JupiterQuote | null> {
+  amount: bigint;
+  taker: string;
+  slippageBps: number;
+  maxAccounts?: number;
+}): Promise<JupiterBuild> {
   const qs = new URLSearchParams({
-    inputMint: params.inputMint,
-    outputMint: params.outputMint,
-    amount: params.amount,
-    slippageBps: String(params.slippageBps ?? 100),
-    swapMode: params.swapMode ?? "ExactIn",
+    inputMint: p.inputMint,
+    outputMint: p.outputMint,
+    amount: p.amount.toString(),
+    taker: p.taker,
+    slippageBps: String(p.slippageBps),
+    maxAccounts: String(p.maxAccounts ?? 32),
   });
-  const url = `${base()}/quote?${qs.toString()}`;
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    // Jupiter returns 400/404-ish when no route
-    if (res.status === 400 || res.status === 404) return null;
-    throw new Error(`Jupiter quote ${res.status}: ${body.slice(0, 200)}`);
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (process.env.JUPITER_API_KEY) headers['x-api-key'] = process.env.JUPITER_API_KEY;
+
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/build?${qs}`, { headers, cache: 'no-store' });
+    } catch {
+      throw new JupiterError(503, 'Jupiter is unreachable');
+    }
+    if (res.status === 429 && attempt < 2) {
+      await sleep(1100);
+      continue;
+    }
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new JupiterError(res.status, body.slice(0, 300) || `Jupiter returned ${res.status}`);
+    }
+    return (await res.json()) as JupiterBuild;
   }
-  const data = (await res.json()) as JupiterQuote | { error?: string };
-  if ("error" in data && data.error) return null;
-  return data as JupiterQuote;
 }
 
-/** Get a Jupiter quote for selling `amountRaw` of `inputMint` into USDC (ExactIn). */
-export async function getQuoteToUsdc(
-  inputMint: string,
-  amountRaw: string,
-  slippageBps = 100,
-): Promise<JupiterQuote | null> {
-  if (inputMint === USDC_MINT) return null;
-  return getJupiterQuote({
-    inputMint,
-    outputMint: USDC_MINT,
-    amount: amountRaw,
-    slippageBps,
-    swapMode: "ExactIn",
+export function toInstruction(ix: JupiterInstruction): TransactionInstruction {
+  return new TransactionInstruction({
+    programId: new PublicKey(ix.programId),
+    keys: ix.accounts.map((a) => ({ pubkey: new PublicKey(a.pubkey), isSigner: a.isSigner, isWritable: a.isWritable })),
+    data: Buffer.from(ix.data, 'base64'),
   });
 }
 
-export interface BuildSwapParams {
-  quoteResponse: JupiterQuote;
-  userPublicKey: string;
-  destinationTokenAccount?: string;
-  wrapAndUnwrapSol?: boolean;
-}
-
-/** Build a swap transaction (base64) from a Jupiter quote. */
-export async function buildJupiterSwapTx(params: BuildSwapParams): Promise<string> {
-  const res = await fetch(`${base()}/swap`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      quoteResponse: params.quoteResponse,
-      userPublicKey: params.userPublicKey,
-      destinationTokenAccount: params.destinationTokenAccount,
-      wrapAndUnwrapSol: params.wrapAndUnwrapSol ?? true,
-      dynamicComputeUnitLimit: true,
-      dynamicSlippage: false,
-      prioritizationFeeLamports: {
-        priorityLevelWithMaxLamports: {
-          maxLamports: 1_000_000,
-          priorityLevel: "medium",
+export function toLookupTables(map: Record<string, string[]> | null | undefined): AddressLookupTableAccount[] {
+  return Object.entries(map ?? {}).map(
+    ([key, addresses]) =>
+      new AddressLookupTableAccount({
+        key: new PublicKey(key),
+        state: {
+          deactivationSlot: BigInt('18446744073709551615'),
+          lastExtendedSlot: 0,
+          lastExtendedSlotStartIndex: 0,
+          addresses: addresses.map((a) => new PublicKey(a)),
         },
-      },
-    }),
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Jupiter swap ${res.status}: ${body.slice(0, 300)}`);
-  }
-  const data = (await res.json()) as { swapTransaction?: string; error?: string };
-  if (!data.swapTransaction) {
-    throw new Error(`Jupiter swap missing transaction: ${data.error ?? "unknown error"}`);
-  }
-  return data.swapTransaction;
+      }),
+  );
 }

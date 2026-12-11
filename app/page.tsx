@@ -1,116 +1,221 @@
-import Link from "next/link";
+import Link from 'next/link';
+import CoinGeckoCredit from '@/components/CoinGeckoCredit';
+import HeroSheet from '@/components/HeroSheet';
+import Ticker from '@/components/Ticker';
+import { ArrowIcon } from '@/components/icons';
+import { getCuratedTokens, getFiatRates } from '@/lib/coingecko';
+import { CURATED_TOKENS, SOL_MINT } from '@/lib/config';
+import { formatFiat, formatPrice, formatRate, formatRateValue, formatUsdMicros } from '@/lib/format';
+import { usdMicrosFromFiat } from '@/lib/rate-lock';
+import type { TokenOption } from '@/lib/types';
 
-const steps = [
-  {
-    title: "Create an invoice",
-    body: "Set the amount in your currency. We lock the USD value at the live CoinGecko rate.",
-  },
-  {
-    title: "Share the link",
-    body: "Send your client a payment link. They pick any Solana token to pay with.",
-  },
-  {
-    title: "Get paid directly",
-    body: "Funds land in your wallet. Non-custodial, no middleman. Auto-convert to USDC if you want.",
-  },
-];
+export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
+const EXAMPLE_NGN = '150000';
+
+export default async function Home() {
+  const [tokensResult, ratesResult] = await Promise.allSettled([getCuratedTokens(), getFiatRates()]);
+  const tokens: TokenOption[] =
+    tokensResult.status === 'fulfilled'
+      ? tokensResult.value
+      : CURATED_TOKENS.map((t) => ({ ...t, name: null, image: null, priceUsd: null, change24h: null }));
+  const rates = ratesResult.status === 'fulfilled' ? ratesResult.value : null;
+  const sol = tokens.find((t) => t.mint === SOL_MINT);
+
+  const features = [
+    {
+      n: '01',
+      kicker: 'Locked value',
+      title: "The value can't drift.",
+      body: 'The invoice amount and its dollar value are fixed when you create it. Once your client picks a token, that amount is held for 5 minutes.',
+      rows: rates
+        ? [
+            ['Invoice', formatFiat(EXAMPLE_NGN, 'NGN')],
+            ['Locked at', formatUsdMicros(usdMicrosFromFiat(EXAMPLE_NGN, rates.perUsd.NGN))],
+            ['Rate today', formatRate(rates.perUsd.NGN, 'NGN')],
+          ]
+        : [
+            ['Invoice', '$250.00'],
+            ['Locked at', '$250.00'],
+            ['Token amount', 'Held for 5 minutes'],
+          ],
+    },
+    {
+      n: '02',
+      kicker: 'Token safety',
+      title: 'Every token is checked.',
+      body: 'GT Score, mint and freeze authority, honeypot flags and holder spread from CoinGecko, shown before anyone pays.',
+      rows: [
+        ['GT Score', '0 to 100'],
+        ['Freeze authority', 'None or active'],
+        ['Honeypot check', 'Flagged or not'],
+      ],
+    },
+    {
+      n: '03',
+      kicker: 'Liquidity',
+      title: 'Thin markets are called out.',
+      body: "Tender asks Jupiter what the payment would fetch in USDC and compares it with CoinGecko's price, so a thin market shows up as a real cost.",
+      rows: [
+        ['Pools', 'Dollars in liquidity'],
+        ['24h volume', 'Traded in the last day'],
+        ['Price impact', 'Lost converting this payment'],
+      ],
+    },
+    {
+      n: '04',
+      kicker: 'USDC on arrival',
+      title: 'Dollars, whatever they send.',
+      body: "Turn on auto-convert and your client's token is swapped to USDC inside the same payment, so you receive the exact invoice value.",
+      rows: [
+        ['Client pays', 'Any token'],
+        ['You receive', 'USDC'],
+        ['Swap', 'Jupiter, same transaction'],
+      ],
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <section className="pt-10 pb-10 sm:pt-16 sm:pb-14">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide uppercase text-brand mb-5">
-          <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-          Built on Solana
-        </p>
-        <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.1] text-balance max-w-2xl">
-          Invoice in your currency.
-          <span className="text-brand"> Get paid in crypto.</span>
-        </h1>
-        <p className="mt-5 text-base sm:text-lg text-muted max-w-xl leading-relaxed">
-          A simple invoicing tool for freelancers. Create an invoice in USD, NGN, EUR or GBP,
-          share a link, and let your client pay with any Solana token — safely.
-        </p>
-        <div className="mt-8 flex flex-col sm:flex-row gap-3">
-          <Link
-            href="/create"
-            className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark transition-colors"
-          >
-            Create an invoice
-          </Link>
-          <a
-            href="#how-it-works"
-            className="inline-flex items-center justify-center rounded-xl border border-line bg-white px-6 py-3.5 text-sm font-semibold text-ink hover:bg-surface transition-colors"
-          >
-            How it works
-          </a>
+    <>
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <p className="eyebrow">Invoices on Solana</p>
+            <h1 className="hero-title">
+              Invoice in your currency. <span className="dim">Get paid in any token.</span>
+            </h1>
+            <p className="hero-sub">
+              Bill in USD, NGN, EUR or GBP. Your client pays from their phone with SOL, USDC or any Solana token, and
+              the value you invoiced is locked from the start.
+            </p>
+            <div className="hero-ctas">
+              <Link href="/create" className="btn btn-primary btn-lg">
+                Create invoice
+                <ArrowIcon />
+              </Link>
+              <a href="#how-it-works" className="btn btn-ghost btn-lg">
+                How it works
+              </a>
+            </div>
+            <p className="hero-note">Live prices from CoinGecko · No sign-up · Settles on Solana</p>
+          </div>
+          <HeroSheet tokens={tokens} />
         </div>
       </section>
 
-      <section id="how-it-works" className="py-8 border-t border-line/70">
-        <h2 className="text-sm font-semibold tracking-wide uppercase text-muted mb-6">
-          How it works
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <div
-              key={s.title}
-              className="rounded-2xl border border-line bg-white p-5 shadow-card"
-            >
-              <div className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center text-sm font-semibold mb-4">
-                {i + 1}
+      {rates && (
+        <div className="wrap">
+          <div className="stats">
+            <div className="stat">
+              <div className="k">NGN per USD</div>
+              <div className="v">{formatRateValue(rates.perUsd.NGN, 'NGN')}</div>
+              <div className="d">Live from CoinGecko</div>
+            </div>
+            <div className="stat">
+              <div className="k">EUR per USD</div>
+              <div className="v">{formatRateValue(rates.perUsd.EUR, 'EUR')}</div>
+              <div className="d">Live from CoinGecko</div>
+            </div>
+            <div className="stat">
+              <div className="k">GBP per USD</div>
+              <div className="v">{formatRateValue(rates.perUsd.GBP, 'GBP')}</div>
+              <div className="d">Live from CoinGecko</div>
+            </div>
+            <div className="stat">
+              <div className="k">SOL price</div>
+              <div className="v">{sol?.priceUsd ? formatPrice(sol.priceUsd) : 'n/a'}</div>
+              <div className="d">Live from CoinGecko</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Ticker tokens={tokens} />
+      <div className="wrap ticker-credit">
+        <CoinGeckoCredit />
+      </div>
+
+      <section className="section">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="eyebrow">Before anyone pays</p>
+            <h2 className="section-title">What your client sees.</h2>
+            <p className="section-lede">
+              The same facts you would want before accepting a token, on the payment page itself.
+            </p>
+          </div>
+          <div className="features">
+            {features.map((f) => (
+              <article key={f.n} className="card feature">
+                <div className="feature-top">
+                  <span className="sheet-k">
+                    {f.n} · {f.kicker}
+                  </span>
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+                <dl className="kv">
+                  {f.rows.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd className="mono">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="how-it-works">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="eyebrow">How it works</p>
+            <h2 className="section-title">From invoice to paid in one transaction.</h2>
+          </div>
+          <div className="steps">
+            {[
+              {
+                n: '1',
+                t: 'Create an invoice',
+                d: 'Enter the amount in USD, NGN, EUR or GBP. Its dollar value locks the moment you create it.',
+              },
+              { n: '2', t: 'Share the link', d: 'Your client opens it on any phone. No account, no sign-up.' },
+              {
+                n: '3',
+                t: 'Get paid',
+                d: 'They pick a token, see its checks and pay from their wallet. Tender confirms the payment on Solana.',
+              },
+            ].map((s) => (
+              <div key={s.n} className="card step">
+                <div className="step-num">{s.n}</div>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
               </div>
-              <h3 className="font-semibold text-ink mb-1.5">{s.title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{s.body}</p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="py-8 border-t border-line/70">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-ok" />
-              <h3 className="font-semibold text-ink text-sm">Locked rates</h3>
+      <section className="section">
+        <div className="wrap">
+          <div className="cta-panel">
+            <p className="eyebrow">Get started</p>
+            <h2 className="section-title">Send your first invoice.</h2>
+            <p className="section-lede">You need a Solana wallet to receive the money. Your client needs one to pay.</p>
+            <div className="cta-actions">
+              <Link href="/create" className="btn btn-primary btn-lg">
+                Create invoice
+                <ArrowIcon />
+              </Link>
+              <a href="#how-it-works" className="btn btn-ghost btn-lg">
+                How it works
+              </a>
             </div>
-            <p className="text-sm text-muted leading-relaxed">
-              Invoice value is locked in USD at creation. The token amount is locked for 5 minutes
-              at payment time, so nobody gets surprised.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-ok" />
-              <h3 className="font-semibold text-ink text-sm">Safety checks</h3>
-            </div>
-            <p className="text-sm text-muted leading-relaxed">
-              Every token shows a CoinGecko GT Score, mint/freeze authority status, honeypot flag,
-              and an estimated execution loss before the client pays.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-ok" />
-              <h3 className="font-semibold text-ink text-sm">Any Solana token</h3>
-            </div>
-            <p className="text-sm text-muted leading-relaxed">
-              Clients can pay with SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH — or paste any SPL
-              token mint.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-ok" />
-              <h3 className="font-semibold text-ink text-sm">Non-custodial</h3>
-            </div>
-            <p className="text-sm text-muted leading-relaxed">
-              Payments go straight to your wallet. Optional auto-convert to USDC via Jupiter happens
-              in the same transaction.
-            </p>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

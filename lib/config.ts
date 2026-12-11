@@ -1,17 +1,48 @@
-export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+export const SOL_MINT = 'So11111111111111111111111111111111111111112';
+export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+export const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+export const USDC_DECIMALS = 6;
 
-export function getAppUrl(requestUrl?: string): string {
-  if (APP_URL) return APP_URL;
-  if (requestUrl) {
-    try {
-      const u = new URL(requestUrl);
-      return u.origin;
-    } catch {
-      // ignore
-    }
-  }
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
-}
+export const FIAT_CURRENCIES = ['USD', 'NGN', 'EUR', 'GBP'] as const;
+export type FiatCurrency = (typeof FIAT_CURRENCIES)[number];
+export const FIAT_SYMBOLS: Record<FiatCurrency, string> = { USD: '$', NGN: '₦', EUR: '€', GBP: '£' };
 
-export const SOLANA_CLUSTER = process.env.NEXT_PUBLIC_SOLANA_CLUSTER || "mainnet-beta";
+/** How long a token amount stays locked after the client picks a token. */
+export const QUOTE_TTL_SECONDS = 300;
+
+/** Slippage allowed on the Jupiter swap when auto-convert is on. */
+export const SLIPPAGE_BPS = 50;
+
+/**
+ * Auto-convert only: the swap must still cover the invoice if the token moves this much
+ * against us inside the 5-minute lock. Anything left over goes back to the payer as USDC.
+ */
+export const MOVE_BUFFER_BPS = 100;
+
+/** Smallest invoice we accept, in micro-dollars ($0.10). */
+export const MIN_USD_MICROS = BigInt(100_000);
+
+/** Public HTTPS origin. Wallets fetch Solana Pay requests from it, so localhost only works for the in-page button. */
+export const APP_URL = (
+  process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'http://localhost:3000')
+).replace(/\/$/, '');
+
+export const CURATED_TOKENS: { mint: string; symbol: string }[] = [
+  { mint: SOL_MINT, symbol: 'SOL' },
+  { mint: USDC_MINT, symbol: 'USDC' },
+  { mint: USDT_MINT, symbol: 'USDT' },
+  { mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', symbol: 'JUP' },
+  { mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', symbol: 'BONK' },
+  { mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', symbol: 'WIF' },
+  { mint: 'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL', symbol: 'JTO' },
+  { mint: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3', symbol: 'PYTH' },
+];
+
+/** Regulated stablecoins whose issuers keep mint and freeze authority by design. */
+export const STABLECOIN_ISSUERS: Record<string, string> = {
+  [USDC_MINT]: 'Circle',
+  [USDT_MINT]: 'Tether',
+};

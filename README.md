@@ -1,54 +1,66 @@
-# Solana Invoice
+# Tender
 
-A non-custodial crypto invoicing tool for freelancers. Create an invoice in your local currency, share a payment link, and get paid in any Solana token — with live rates, token safety checks, and an optional auto-convert to USDC.
+Invoice in your currency. Get paid in any Solana token.
 
-Built with **Next.js 14 (App Router)**, **Supabase**, **CoinGecko API**, **Jupiter**, and **Solana Pay**.
+A freelancer creates an invoice in USD, NGN, EUR or GBP and shares a link. The client opens it on any phone, picks SOL, USDC or any SPL token, sees that token's safety and liquidity checks, and pays from their wallet. The value of the invoice is locked when it is created, so it doesn't move with the market.
+
+Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 14, Supabase, the CoinGecko API, Jupiter and Solana Pay. Non-custodial: payments go straight to the freelancer's wallet.
 
 ## What it does
 
-- **Create an invoice** (`/create`): enter your name, client name, description, amount + currency (USD / NGN / EUR / GBP), your Solana wallet address, and whether to auto-convert to USDC.
-- **Lock the value at creation**: the app fetches the live fiat→USD rate from CoinGecko and stores the invoice value as `usd_micros` (integer micro-dollars). The FX rate and USD value are locked at creation time — no floats.
-- **Share a payment link** (`/pay/[id]`): the client sees the invoice, picks a token to pay with (SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH, or any SPL mint address).
-- **Locked token quote (5 minutes)**: the app calculates the exact token amount for the locked USD value, shows a 5-minute countdown, and locks the quote.
-- **Safety checks (CoinGecko)**: shows GT Score, mint authority, freeze authority, honeypot flag, and top-holder concentration for the selected token.
-- **Liquidity warning with execution loss**: estimates execution loss in **bps** (and %) by quoting the swap on Jupiter — not just a vague "low liquidity" label.
-- **Pay with Solana Pay**: desktop shows a QR code; mobile gets a wallet deep link (Phantom / Solflare / any Solana Pay wallet).
-- **Non-custodial settlement**: the payment goes directly to the freelancer's wallet. If auto-convert is on, the client's token is swapped to USDC via Jupiter in the same transaction and delivered to the freelancer.
-- **Paid status**: the app detects the on-chain payment (by reference key) and marks the invoice paid with a Solana Explorer link.
+- **Create an invoice** (`/create`): connect the wallet that gets paid, enter the amount in USD, NGN, EUR or GBP, and choose whether to receive USDC.
+- **Two locks.** The invoice's value in US dollars is fixed at creation, at that moment's CoinGecko rate. When the client picks a token, the token amount is held for 5 minutes.
+- **Pay in any token** (`/pay/[id]`): SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH, or any mint address. Pay with a connected wallet, open in a wallet app, or scan the QR code.
+- **Token safety**, from CoinGecko on-chain data: GT Score, mint and freeze authority, honeypot flag, and top-10 holder share. A flagged honeypot can't be used.
+- **Liquidity warning**: pool depth, 24h volume and the price impact of the actual swap route. It stays on screen while the token is selected.
+- **Receive USDC**: if the freelancer turns it on, the client's token is swapped to USDC inside the payment transaction (Jupiter), and the freelancer receives the exact invoice value.
+- **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, invoice history with filters, CSV export.
+- **Templates**: save an invoice as a template and start the next one from it.
+- **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount.
+- **PDF receipt** for every paid invoice.
+- **Blinks**: every invoice is also a Solana Action, so it can be paid from a post. `actions.json` maps `/pay/*` links to it.
 
-## How the money math works
+## How the money works
 
-- `usd_micros` is the source of truth. `1 USD = 1,000,000 micros` (same scale as USDC base units).
-- At creation: `usd_micros = fiat_amount / fiat_per_usd` (integer BigInt math, rounded half-up).
-- At quote time: `token_amount_raw = usd_micros / token_price_usd` (integer BigInt math, rounded **up** so the freelancer is never shorted).
-- The fiat FX rate and `usd_micros` are stored on the invoice and never change.
-- The token amount is locked per quote for 5 minutes.
+- `usd_micros` is the source of truth: 1 USD = 1,000,000 micros, the same scale as USDC base units. All amounts are integers (BigInt), no floats.
+- At creation: `usd_micros = fiat_amount / fiat_per_usd`, rounded half-up. The rate and `usd_micros` never change after that.
+- At quote time: `token_amount = usd_micros / token_price_usd`, rounded **up**, so the freelancer is never short.
+- With USDC on, the swap is sized for the exact invoice value plus a buffer for price movement. Anything left over from the swap stays with the payer as USDC.
+- Every quote has its own reference key. The payment transaction carries it, so Tender finds the payment on-chain and marks the invoice paid.
 
 ## Project structure
 
 ```
 app/
-  page.tsx                      # landing page
-  create/page.tsx               # invoice creation
-  pay/[id]/page.tsx             # payment page (server-rendered)
-  api/invoices/route.ts         # POST: create invoice
-  api/invoices/[id]/route.ts    # GET: invoice
-  api/invoices/[id]/quote/route.ts   # POST: lock a 5-min token quote
-  api/invoices/[id]/status/route.ts  # GET: poll status + on-chain detection
-  api/pay/[quoteId]/route.ts    # Solana Pay transaction request (GET + POST)
-components/
-  CreateInvoiceForm.tsx
-  PayInvoice.tsx
+  page.tsx                          landing page
+  create/page.tsx                   create an invoice
+  pay/[id]/page.tsx                 payment page
+  dashboard/page.tsx                history, totals, templates, Pay Me page settings
+  profile/[username]/page.tsx       public Pay Me page
+  actions.json/route.ts             Blink rules
+  api/invoices/route.ts             POST: create and lock an invoice
+  api/invoices/[id]/quote/route.ts  POST: hold a token amount for 5 minutes
+  api/invoices/[id]/status/route.ts GET: confirm the payment on-chain
+  api/invoices/[id]/receipt/route.ts GET: PDF receipt
+  api/build-payment-tx/[quoteId]/route.ts  Solana Pay transaction request
+  api/actions/pay/[id]/route.ts     Solana Action (Blink) for an invoice
+  api/auth/*                        sign in with a wallet
+  api/dashboard/*                   refresh payments, CSV export
+  api/templates/*, api/profile/*    templates and Pay Me pages
+components/                         UI
 lib/
-  money.ts        # integer money math (usd_micros)
-  coingecko.ts    # FX rates, token prices, safety data
-  jupiter.ts      # swap quotes + swap transaction build
-  solana.ts       # RPC, transfers, verification
-  supabase.ts     # server-side Supabase client
-  tokens.ts       # known token list
-  types.ts
+  rate-lock.ts      integer money math
+  coingecko.ts      exchange rates, token prices, safety data
+  safety.ts         safety and liquidity verdicts
+  quote.ts          5-minute token quotes
+  jupiter.ts        swap instructions for USDC conversion
+  solana-pay.ts     builds payment transactions, finds payments
+  session.ts        wallet sign-in
+  receipt-pdf.ts    PDF receipts
+  db.ts             Supabase access (server only)
 supabase/
-  migration.sql   # database schema
+  migration.sql     database schema
+public/backdrop/    the dotted colonnade, as dot grids
 ```
 
 ## Setup
@@ -61,17 +73,11 @@ npm install
 
 ### 2. Create the database
 
-Create a [Supabase](https://supabase.com) project and run the SQL in [`supabase/migration.sql`](./supabase/migration.sql) in the Supabase SQL editor.
+Create a [Supabase](https://supabase.com) project and run [`supabase/migration.sql`](./supabase/migration.sql) in the SQL editor. It creates `invoices`, `payment_quotes`, `profiles` and `templates`. If tables from the first build exist, it renames them to `invoices_v0` and `quotes_v0` first. It is safe to run again.
 
-This creates two tables:
-- `invoices` — the locked invoice (fiat amount, FX rate, `usd_micros`, wallet, status)
-- `quotes` — 5-minute token quotes (locked token amount, price, reference key, execution loss estimate)
+Row level security is on with no public policies; the app uses the service role key on the server only.
 
-RLS is enabled with no public policies; the app reads/writes using the service role key server-side only.
-
-### 3. Configure environment variables
-
-Copy `.env.example` to `.env.local` and fill in the values:
+### 3. Environment variables
 
 ```bash
 cp .env.example .env.local
@@ -80,15 +86,14 @@ cp .env.example .env.local
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon key (kept for completeness) |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | Supabase service role key (server-only) |
-| `COINGECKO_API_KEY` | yes | CoinGecko Analyst/Pro API key |
-| `COINGECKO_API_BASE` | no | Defaults to `https://pro-api.coingecko.com/api/v3` |
-| `SOLANA_RPC_URL` | yes | Mainnet RPC URL (use Helius/Triton/QuickNode for production) |
-| `NEXT_PUBLIC_APP_URL` | yes | Public URL of this app (e.g. `https://your-app.vercel.app`) |
-| `JUPITER_API_BASE` | no | Defaults to `https://quote-api.jup.ag/v6` |
-
-> **Important:** `NEXT_PUBLIC_APP_URL` must be the real public HTTPS URL in production. Solana Pay wallets use it to fetch the transaction.
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | Supabase service role key (server only) |
+| `COINGECKO_API_KEY` | yes | CoinGecko API key |
+| `COINGECKO_API_BASE` | no | Defaults to the Pro API. Use `https://api.coingecko.com/api/v3` for the Demo plan |
+| `SOLANA_RPC_URL` | yes | Mainnet RPC (use a dedicated provider in production) |
+| `NEXT_PUBLIC_APP_URL` | yes | Public https URL of the app. Wallets fetch payment transactions from it |
+| `NEXT_PUBLIC_RPC_URL` | no | RPC the browser uses if a wallet can't send the transaction itself |
+| `JUPITER_API_KEY` | no | Raises Jupiter rate limits for USDC conversion |
+| `SESSION_SECRET` | no | 32+ characters. Defaults to a key derived from the service role key |
 
 ### 4. Run
 
@@ -96,39 +101,20 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
 ## Deploy
 
-Deploy to Vercel (or any Node.js host that supports Next.js):
+Import the repo into Vercel, set the variables above with `NEXT_PUBLIC_APP_URL` as the production URL, and deploy. Invoices live in Supabase and payments settle on Solana mainnet.
 
-1. Push the repo.
-2. Import into Vercel.
-3. Set the environment variables above (make sure `NEXT_PUBLIC_APP_URL` is your production URL).
-4. Deploy.
+For pay links to unfold as Blinks on X, register the domain at [dial.to/register](https://dial.to/register). Blinks work on dial.to without registering.
 
-The app uses no server-side filesystem state — invoices and quotes live in Supabase, and payments settle on Solana.
+## Payment flow
 
-## Solana Pay flow
-
-1. The client picks a token and the server creates a 5-minute quote (locked token amount).
-2. The pay page renders a Solana Pay transaction-request QR / deep link pointing to `GET/POST /api/pay/[quoteId]`.
-3. The wallet fetches the transaction from that endpoint.
-4. The server builds a transaction:
-   - **Direct transfer** (no auto-convert, or paying in USDC): transfers the locked token amount to the freelancer, with a reference key.
-   - **Auto-convert to USDC**: builds a Jupiter swap (ExactIn, locked amount) to USDC with the freelancer's USDC ATA as the destination, and injects the reference key.
-5. The wallet signs and broadcasts.
-6. The pay page polls `/api/invoices/[id]/status`, which looks up the reference key on-chain, verifies the transfer, and marks the invoice paid.
-
-## Notes
-
-- **Non-custodial:** the app never holds funds or private keys.
-- **Execution loss:** shown as bps and % based on a live Jupiter quote for the locked amount (token → USDC). This is the estimated cost of converting the payment, not just a label.
-- **Rate lock:** the invoice USD value is locked at creation; the token amount is locked for 5 minutes per quote.
-- **Token safety:** GT Score, mint/freeze authority, honeypot flag, and top-10 holder concentration are surfaced before payment. Data by CoinGecko API.
-- **RPC:** the public Solana RPC works for light use but is rate-limited. Use a dedicated RPC provider for production.
+1. The client picks a token. The server prices it with CoinGecko, checks safety and liquidity, and saves a 5-minute quote with a new reference key.
+2. The page offers three ways to pay the same quote: the connected wallet, a wallet app link, or a Solana Pay QR code. All of them fetch the transaction from `/api/build-payment-tx/[quoteId]`.
+3. The server builds the transaction: a direct transfer of the locked amount, or, with USDC on, a Jupiter swap into the payer's USDC account followed by a transfer of exactly the invoice value. The reference key is attached either way.
+4. The wallet signs and sends it.
+5. The payment page polls `/api/invoices/[id]/status`, which finds the reference key on-chain, checks the amount and recipient, and marks the invoice paid.
 
 ## Attribution
 
-Price, FX, market, and token safety data provided by [CoinGecko API](https://www.coingecko.com/en/api).
-Swap routing by [Jupiter](https://jup.ag).
+Prices, exchange rates and token safety data: [CoinGecko API](https://www.coingecko.com/en/api). Swap routing: [Jupiter](https://jup.ag).
