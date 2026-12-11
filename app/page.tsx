@@ -73,6 +73,28 @@ export default async function Home() {
         ['Swap', 'Jupiter, same transaction'],
       ],
     },
+    {
+      n: '05',
+      kicker: 'Any token',
+      title: "Pay from what's in the wallet.",
+      body: 'Clients can find any Solana token by name, ticker or address. With a wallet connected, the page lists what it holds, valued by CoinGecko, and marks the tokens that cover the invoice.',
+      rows: [
+        ['Search', 'Name, ticker or address'],
+        ['Wallet balances', 'From CoinGecko'],
+        ['Listed first', 'Tokens that cover it'],
+      ],
+    },
+    {
+      n: '06',
+      kicker: 'Your records',
+      title: 'Due dates, PDFs and totals.',
+      body: 'Set when an invoice is due and see when your client opens it. Every invoice and receipt downloads as a PDF, and the dashboard adds up each month.',
+      rows: [
+        ['Overdue', 'Flagged on the dashboard'],
+        ['Opened', 'When the client sees the link'],
+        ['Export', 'PDF and CSV'],
+      ],
+    },
   ];
 
   return (
@@ -138,10 +160,10 @@ export default async function Home() {
       <section className="section">
         <div className="wrap">
           <div className="section-head">
-            <p className="eyebrow">Before anyone pays</p>
-            <h2 className="section-title">What your client sees.</h2>
+            <p className="eyebrow">On every invoice</p>
+            <h2 className="section-title">What each side gets.</h2>
             <p className="section-lede">
-              The same facts you would want before accepting a token, on the payment page itself.
+              The facts your client needs before paying with a token, and the records you need after.
             </p>
           </div>
           <div className="features">

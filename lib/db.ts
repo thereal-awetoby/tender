@@ -42,7 +42,9 @@ export function newInvoiceId(length = 10): string {
 const INVOICE_ID = /^[1-9A-HJ-NP-Za-km-z]{6,20}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function insertInvoice(row: Omit<InvoiceRow, 'locked_at' | 'status' | 'paid_at' | 'paid_signature' | 'paid_quote_id' | 'created_at'> & { locked_at: string }): Promise<InvoiceRow> {
+export async function insertInvoice(
+  row: Omit<InvoiceRow, 'status' | 'paid_at' | 'paid_signature' | 'paid_quote_id' | 'viewed_at' | 'created_at'>,
+): Promise<InvoiceRow> {
   const { data, error } = await db().from('invoices').insert(row).select().single();
   if (error) throw new Error(`Could not save invoice: ${error.message}`);
   return data as InvoiceRow;
@@ -99,6 +101,16 @@ export async function markPaid(invoiceId: string, quoteId: string, signature: st
   return (data ?? []).length > 0;
 }
 
+/** Records the first time the client opened the payment page. */
+export async function markViewed(invoiceId: string): Promise<void> {
+  const { error } = await db()
+    .from('invoices')
+    .update({ viewed_at: new Date().toISOString() })
+    .eq('id', invoiceId)
+    .is('viewed_at', null);
+  if (error) throw new Error(`Could not record the view: ${error.message}`);
+}
+
 /** Cancels a pending invoice of this recipient. Returns false if it was no longer pending. */
 export async function cancelInvoice(invoiceId: string, recipient: string): Promise<boolean> {
   const { data, error } = await db()
@@ -126,6 +138,7 @@ export function toPublicInvoice(row: InvoiceRow): PublicInvoice {
     lockedAt: row.locked_at,
     autoConvert: row.auto_convert,
     status: row.status,
+    dueDate: row.due_date ?? null,
   };
 }
 
@@ -177,6 +190,8 @@ export function toHistoryItem(row: InvoiceRow): HistoryItem {
     usdMicros: String(row.usd_micros),
     autoConvert: row.auto_convert,
     paidAt: row.paid_at,
+    dueDate: row.due_date ?? null,
+    viewedAt: row.viewed_at ?? null,
   };
 }
 

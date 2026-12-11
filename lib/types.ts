@@ -25,6 +25,10 @@ export interface InvoiceRow {
   paid_at: string | null;
   paid_signature: string | null;
   paid_quote_id: string | null;
+  /** Calendar date (YYYY-MM-DD) the freelancer asked to be paid by. Null means on receipt. */
+  due_date: string | null;
+  /** When the client first opened the payment page. */
+  viewed_at: string | null;
   created_at: string;
 }
 
@@ -83,6 +87,7 @@ export interface PublicInvoice {
   lockedAt: string;
   autoConvert: boolean;
   status: InvoiceRow['status'];
+  dueDate: string | null;
 }
 
 export interface PublicProfile {
@@ -114,6 +119,8 @@ export interface HistoryItem {
   usdMicros: string;
   autoConvert: boolean;
   paidAt: string | null;
+  dueDate: string | null;
+  viewedAt: string | null;
 }
 
 export interface PaidDetails {
@@ -136,6 +143,17 @@ export interface TokenOption {
   priceUsd: string | null;
   /** 24h price change in percent, from CoinGecko. */
   change24h: number | null;
+}
+
+/** A Solana token found by name, ticker or address. */
+export interface SearchToken {
+  mint: string;
+  symbol: string;
+  name: string | null;
+  image: string | null;
+  priceUsd: string;
+  /** Liquidity across the pools the search returned. */
+  liquidityUsd: number;
 }
 
 /** A token in the payer's connected wallet, priced for one invoice. */

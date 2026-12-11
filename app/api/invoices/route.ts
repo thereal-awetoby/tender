@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
       currency: body.currency,
       amount: body.amount,
       autoConvert: body.autoConvert,
+      dueInDays: body.dueInDays,
     });
     return NextResponse.json({ id }, { status: 201 });
   } catch (e) {

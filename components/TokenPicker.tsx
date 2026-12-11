@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import TokenAvatar from './TokenAvatar';
+import TokenSearch from './TokenSearch';
 import { formatPrice } from '@/lib/format';
 import type { TokenOption } from '@/lib/types';
 
@@ -27,7 +28,6 @@ export default function TokenPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [showOther, setShowOther] = useState(false);
-  const [other, setOther] = useState('');
   const otherSelected =
     !!selected && !tokens.some((t) => t.mint === selected) && !listedElsewhere.includes(selected);
   const pickedHere = !!selected && !listedElsewhere.includes(selected);
@@ -40,12 +40,6 @@ export default function TokenPicker({
         </button>
       </div>
     );
-  }
-
-  function submitOther(e: FormEvent) {
-    e.preventDefault();
-    const mint = other.trim();
-    if (mint) onSelect(mint);
   }
 
   return (
@@ -74,21 +68,7 @@ export default function TokenPicker({
       </div>
 
       {showOther || otherSelected ? (
-        <form className="other-token" onSubmit={submitOther}>
-          <input
-            className="input input-mono"
-            value={other}
-            onChange={(e) => setOther(e.target.value)}
-            placeholder="Token mint address"
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            aria-label="Token mint address"
-          />
-          <button type="submit" className="btn btn-ghost" disabled={disabled || !other.trim()}>
-            Check
-          </button>
-        </form>
+        <TokenSearch selected={selected} disabled={disabled} autoFocus={showOther} onSelect={onSelect} />
       ) : (
         <div>
           <button type="button" className="text-btn" onClick={() => setShowOther(true)}>

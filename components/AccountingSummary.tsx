@@ -9,7 +9,11 @@ export default function AccountingSummary({ items, now }: { items: HistoryItem[]
   const month = (now ?? new Date()).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
   const cells = [
     { k: 'Received', v: formatUsdMicros(t.receivedMicros), d: plural(t.receivedCount, 'paid invoice') },
-    { k: 'Pending', v: formatUsdMicros(t.pendingMicros), d: plural(t.pendingCount, 'invoice') + ' due' },
+    {
+      k: 'Pending',
+      v: formatUsdMicros(t.pendingMicros),
+      d: `${plural(t.pendingCount, 'invoice')} due${t.overdueCount > 0 ? `, ${t.overdueCount} overdue` : ''}`,
+    },
     { k: 'Converted to USDC', v: formatUsdMicros(t.convertedMicros), d: plural(t.convertedCount, 'payment') },
     { k: `Received in ${month}`, v: formatUsdMicros(t.monthMicros), d: plural(t.monthCount, 'payment') },
   ];

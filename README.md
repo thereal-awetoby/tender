@@ -8,17 +8,18 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 
 ## What it does
 
-- **Create an invoice** (`/create`): connect the wallet that gets paid (or paste its address on a device without one), enter the amount in USD, NGN, EUR or GBP, and choose whether to receive USDC.
+- **Create an invoice** (`/create`): connect the wallet that gets paid (or paste its address on a device without one), enter the amount in USD, NGN, EUR or GBP, pick when it's due (on receipt, 7, 14 or 30 days), and choose whether to receive USDC.
 - **Two locks.** The invoice's value in US dollars is fixed at creation, at that moment's CoinGecko rate. When the client picks a token, the token amount is held for 5 minutes.
-- **Pay in any token** (`/pay/[id]`): SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH, or any mint address. Pay with a connected wallet, open in a wallet app, or scan the QR code.
+- **Pay in any token** (`/pay/[id]`): SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH, or search any Solana token by name, ticker or address (CoinGecko on-chain search). Pay with a connected wallet, open in a wallet app, or scan the QR code.
 - **Your tokens first**: with a wallet connected, the payment page lists what it holds, valued from CoinGecko's wallet balances, and marks which tokens cover the invoice.
 - **Token safety**, from CoinGecko on-chain data: GT Score, mint and freeze authority, honeypot flag, and top-10 holder share. A flagged honeypot can't be used.
 - **Liquidity warning**: pool depth, 24h volume and the price impact of the actual swap route. It stays on screen while the token is selected.
 - **Receive USDC**: if the freelancer turns it on, the client's token is swapped to USDC inside the payment transaction (Jupiter), and the freelancer receives the exact invoice value.
-- **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, invoice history with filters, CSV export. Cancel an unpaid invoice and its link stops taking payments.
+- **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, a chart of what came in each month, invoice history with filters, due and overdue invoices, when each client opened their link, and CSV export. Cancel an unpaid invoice and its link stops taking payments.
 - **Templates**: save an invoice as a template and start the next one from it.
-- **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount.
-- **PDF receipt** for every paid invoice.
+- **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount. The dashboard has a QR code for it to print or show.
+- **PDFs**: every invoice downloads as a PDF with its pay link, and every paid invoice has a receipt.
+- **Install it**: Tender has a web app manifest, so it can be added to a phone's home screen.
 - **Blinks**: every invoice is also a Solana Action, so it can be paid from a post. `actions.json` maps `/pay/*` links to it.
 
 ## How the money works
@@ -44,6 +45,9 @@ app/
   api/invoices/[id]/status/route.ts GET: confirm the payment on-chain
   api/invoices/[id]/holdings/route.ts GET: the payer's tokens, priced
   api/invoices/[id]/cancel/route.ts POST: cancel an unpaid invoice
+  api/invoices/[id]/view/route.ts   POST: the client opened the link
+  api/invoices/[id]/pdf/route.ts    GET: the invoice as a PDF
+  api/tokens/search/route.ts        GET: find Solana tokens by name, ticker or address
   api/invoices/[id]/receipt/route.ts GET: PDF receipt
   api/build-payment-tx/[quoteId]/route.ts  Solana Pay transaction request
   api/actions/pay/[id]/route.ts     Solana Action (Blink) for an invoice
@@ -60,7 +64,7 @@ lib/
   jupiter.ts        swap instructions for USDC conversion
   solana-pay.ts     builds payment transactions, finds payments
   session.ts        wallet sign-in
-  receipt-pdf.ts    PDF receipts
+  receipt-pdf.ts    PDF invoices and receipts
   db.ts             Supabase access (server only)
 supabase/
   migration.sql     database schema
@@ -77,7 +81,7 @@ npm install
 
 ### 2. Create the database
 
-Create a [Supabase](https://supabase.com) project and run [`supabase/migration.sql`](./supabase/migration.sql) in the SQL editor. It creates `invoices`, `payment_quotes`, `profiles` and `templates`. If tables from the first build exist, it renames them to `invoices_v0` and `quotes_v0` first. It is safe to run again.
+Create a [Supabase](https://supabase.com) project and run [`supabase/migration.sql`](./supabase/migration.sql) in the SQL editor. It creates `invoices`, `payment_quotes`, `profiles` and `templates`. If tables from the first build exist, it renames them to `invoices_v0` and `quotes_v0` first. It is safe to run again, and running it again after an update adds any new columns.
 
 Row level security is on with no public policies; the app uses the service role key on the server only.
 

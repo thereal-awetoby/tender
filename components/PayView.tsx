@@ -8,7 +8,8 @@ import RateLockBanner from './RateLockBanner';
 import TokenPicker from './TokenPicker';
 import TokenSafetyBadge from './TokenSafetyBadge';
 import WalletTokens, { type HoldingsState } from './WalletTokens';
-import { formatFiat, formatUsdMicros, formatUtc } from '@/lib/format';
+import { isOverdue } from '@/lib/accounting';
+import { formatDate, formatFiat, formatUsdMicros, formatUtc } from '@/lib/format';
 import type { PaidDetails, PublicInvoice, QuoteResult, TokenOption } from '@/lib/types';
 
 export interface PayViewProps {
@@ -53,6 +54,11 @@ export default function PayView(p: PayViewProps) {
     holdings.find((h) => h.mint === p.selected)?.symbol ??
     'the token';
   const status = p.isPaid ? 'paid' : p.cancelled ? 'cancelled' : 'pending';
+  const overdue = isOverdue({ status, dueDate: invoice.dueDate }, new Date(p.now));
+  let amountLabel = 'Amount due';
+  if (p.isPaid) amountLabel = 'Amount paid';
+  else if (p.cancelled) amountLabel = 'Cancelled';
+  else if (invoice.dueDate) amountLabel = `${overdue ? 'Was due' : 'Due by'} ${formatDate(invoice.dueDate)}`;
   const lockedLine =
     invoice.currency === 'USD'
       ? `Locked ${formatUtc(invoice.lockedAt)}`
@@ -65,7 +71,7 @@ export default function PayView(p: PayViewProps) {
         <h1 className="page-title">{invoice.freelancerName}</h1>
         <p className="page-sub">{invoice.description}</p>
         <div className={p.cancelled ? 'pay-amount is-cancelled' : 'pay-amount'}>
-          <p className="k">{p.isPaid ? 'Amount paid' : p.cancelled ? 'Cancelled' : 'Amount due'}</p>
+          <p className="k">{amountLabel}</p>
           <p className="amount amount-xl">{formatFiat(invoice.fiatAmount, invoice.currency)}</p>
           <p className="d">{lockedLine}</p>
         </div>
@@ -182,7 +188,7 @@ export default function PayView(p: PayViewProps) {
           </div>
 
           <aside className="app-aside">
-            <InvoiceDetails invoice={invoice} status={status} />
+            <InvoiceDetails invoice={invoice} status={status} overdue={overdue} />
           </aside>
         </div>
       </div>

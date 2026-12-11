@@ -1,4 +1,4 @@
-import { formatFiat, formatRate, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
+import { formatDate, formatFiat, formatRate, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PublicInvoice } from '@/lib/types';
 
 const BADGE: Record<PublicInvoice['status'], string> = { pending: 'Due', paid: 'Paid', cancelled: 'Cancelled' };
@@ -6,17 +6,20 @@ const BADGE: Record<PublicInvoice['status'], string> = { pending: 'Due', paid: '
 export default function InvoiceDetails({
   invoice,
   status,
+  overdue = false,
 }: {
   invoice: PublicInvoice;
   status: PublicInvoice['status'];
+  overdue?: boolean;
 }) {
   const nonUsd = invoice.currency !== 'USD';
+  const badgeClass = status === 'paid' ? 'badge badge-ink' : overdue ? 'badge badge-strong' : 'badge';
 
   return (
     <section className="card">
       <div className="card-head">
         <h2 className="card-title">Invoice</h2>
-        <span className={status === 'paid' ? 'badge badge-ink' : 'badge'}>{BADGE[status]}</span>
+        <span className={badgeClass}>{overdue ? 'Overdue' : BADGE[status]}</span>
       </div>
       <dl className="kv">
         <div>
@@ -48,6 +51,10 @@ export default function InvoiceDetails({
           <dd className="mono">{formatUtc(invoice.lockedAt)}</dd>
         </div>
         <div>
+          <dt>Due</dt>
+          <dd>{invoice.dueDate ? formatDate(invoice.dueDate) : 'On receipt'}</dd>
+        </div>
+        <div>
           <dt>Settles in</dt>
           <dd>{invoice.autoConvert ? 'USDC' : 'The token paid'}</dd>
         </div>
@@ -57,6 +64,13 @@ export default function InvoiceDetails({
         </div>
       </dl>
       <p className="note">The value was fixed when this invoice was created. It doesn&apos;t move with the market.</p>
+      {status !== 'cancelled' && (
+        <div className="card-foot details-foot">
+          <a className="text-btn" href={`/api/invoices/${invoice.id}/pdf`} download>
+            Download invoice (PDF)
+          </a>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,5 +1,6 @@
+import { dueDateIn } from '@/lib/accounting';
 import type { FiatCurrency } from '@/lib/config';
-import { formatFiat, formatRate, formatUsdMicros } from '@/lib/format';
+import { formatDate, formatFiat, formatRate, formatUsdMicros } from '@/lib/format';
 
 /** The create page's live preview of the invoice the client will open. */
 export default function InvoicePreview({
@@ -10,6 +11,7 @@ export default function InvoicePreview({
   rate,
   usdMicros,
   autoConvert,
+  dueInDays = 0,
 }: {
   freelancerName: string;
   description: string;
@@ -18,6 +20,7 @@ export default function InvoicePreview({
   rate: string | null;
   usdMicros: bigint | null;
   autoConvert: boolean;
+  dueInDays?: number;
 }) {
   return (
     <div className="card preview">
@@ -41,6 +44,10 @@ export default function InvoicePreview({
             <dd className="mono">{formatRate(rate, currency)}</dd>
           </div>
         )}
+        <div>
+          <dt>Due</dt>
+          <dd>{dueInDays > 0 ? formatDate(dueDateIn(dueInDays)) : 'On receipt'}</dd>
+        </div>
         <div>
           <dt>You receive</dt>
           <dd>{autoConvert ? 'USDC' : 'The token your client picks'}</dd>

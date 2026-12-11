@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
-import { filterHistory, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
-import { formatFiat, formatUsdMicros } from '@/lib/format';
+import { filterHistory, isOverdue, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
+import { formatDate, formatFiat, formatUsdMicros } from '@/lib/format';
 import type { HistoryItem } from '@/lib/types';
 
 const PAGE = 20;
@@ -17,8 +17,25 @@ const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'paid', label: 'Paid' },
 ];
 
-function day(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** "3 Sep", with the year only when it isn't this year. Takes a timestamp or a YYYY-MM-DD date. */
+function day(value: string): string {
+  const date = value.length === 10 ? value : new Date(value).toISOString().slice(0, 10);
+  const full = formatDate(date);
+  return date.slice(0, 4) === String(new Date().getUTCFullYear()) ? full.slice(0, full.lastIndexOf(' ')) : full;
+}
+
+/** "Northwind Ltd · Due 18 Dec · Opened" */
+function rowNote(item: HistoryItem, overdue: boolean): string {
+  const parts = [item.clientName ?? 'No client named'];
+  if (item.status === 'paid') {
+    parts.push(`Paid ${day(item.paidAt ?? item.createdAt)}`);
+  } else if (item.status === 'pending' && item.dueDate) {
+    parts.push(`${overdue ? 'Was due' : 'Due'} ${day(item.dueDate)}`);
+  } else {
+    parts.push(`Sent ${day(item.createdAt)}`);
+  }
+  if (item.status === 'pending' && item.viewedAt) parts.push('Opened');
+  return parts.join(' · ');
 }
 
 export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
@@ -129,51 +146,63 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
         </div>
       ) : (
         <ul className="rows">
-          {list.slice(0, shown).map((item) => (
-            <li key={item.id} className={item.status === 'cancelled' ? 'row is-cancelled' : 'row'}>
-              <div className="row-main">
-                <Link href={`/pay/${item.id}`} className="row-link">
-                  {item.description}
-                </Link>
-                <p className="row-sub">
-                  {item.clientName ?? 'No client named'} · {day(item.createdAt)}
-                </p>
-              </div>
-              <div className="row-amt">
-                <p className="mono">{formatFiat(item.fiatAmount, item.currency)}</p>
-                {item.currency !== 'USD' && <p className="row-sub mono">{formatUsdMicros(item.usdMicros)}</p>}
-              </div>
-              <div className="row-end">
-                <span className={item.status === 'paid' ? 'badge badge-ink' : 'badge'}>{BADGE[item.status]}</span>
-                {item.status === 'paid' && (
-                  <a className="row-receipt" href={`/api/invoices/${item.id}/receipt`} download>
-                    Receipt
-                  </a>
-                )}
-                {item.status === 'pending' && confirming !== item.id && (
-                  <button type="button" className="row-receipt" onClick={() => askCancel(item.id)}>
-                    Cancel
-                  </button>
-                )}
-              </div>
-              {item.status === 'pending' && confirming === item.id && (
-                <div className="row-confirm">
-                  <p>
-                    Cancel this invoice? Its link stops taking payments.
-                    {cancelError && <span className="row-confirm-error">{cancelError}</span>}
-                  </p>
-                  <div className="row-confirm-actions">
-                    <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => askCancel(null)}>
-                      Keep it
-                    </button>
-                    <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => cancel(item.id)}>
-                      {busy ? 'Cancelling' : 'Cancel invoice'}
-                    </button>
-                  </div>
+          {list.slice(0, shown).map((item) => {
+            const overdue = isOverdue(item);
+            const badge = item.status === 'paid' ? 'badge badge-ink' : overdue ? 'badge badge-strong' : 'badge';
+            return (
+              <li key={item.id} className={item.status === 'cancelled' ? 'row is-cancelled' : 'row'}>
+                <div className="row-main">
+                  <Link href={`/pay/${item.id}`} className="row-link">
+                    {item.description}
+                  </Link>
+                  <p className="row-sub">{rowNote(item, overdue)}</p>
                 </div>
-              )}
-            </li>
-          ))}
+                <div className="row-amt">
+                  <p className="mono">{formatFiat(item.fiatAmount, item.currency)}</p>
+                  {item.currency !== 'USD' && <p className="row-sub mono">{formatUsdMicros(item.usdMicros)}</p>}
+                </div>
+                <div className="row-end">
+                  <span className={badge}>{overdue ? 'Overdue' : BADGE[item.status]}</span>
+                  {item.status === 'paid' && (
+                    <a className="row-receipt" href={`/api/invoices/${item.id}/receipt`} download>
+                      Receipt
+                    </a>
+                  )}
+                  {item.status === 'pending' && confirming !== item.id && (
+                    <button type="button" className="row-receipt" onClick={() => askCancel(item.id)}>
+                      Cancel
+                    </button>
+                  )}
+                </div>
+                {item.status === 'pending' && confirming === item.id && (
+                  <div className="row-confirm">
+                    <p>
+                      Cancel this invoice? Its link stops taking payments.
+                      {cancelError && <span className="row-confirm-error">{cancelError}</span>}
+                    </p>
+                    <div className="row-confirm-actions">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        disabled={busy}
+                        onClick={() => askCancel(null)}
+                      >
+                        Keep it
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={busy}
+                        onClick={() => cancel(item.id)}
+                      >
+                        {busy ? 'Cancelling' : 'Cancel invoice'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 

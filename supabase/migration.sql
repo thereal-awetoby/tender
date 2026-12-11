@@ -37,8 +37,14 @@ create table if not exists public.invoices (
   paid_at timestamptz,
   paid_signature text,
   paid_quote_id uuid,
+  due_date date,
+  viewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- Added after the first release: when payment is due, and when the client first opened the link.
+alter table public.invoices add column if not exists due_date date;
+alter table public.invoices add column if not exists viewed_at timestamptz;
 
 -- Token amounts held for 5 minutes. Each quote has its own reference key, which the payment
 -- transaction carries, so the payment can be found on-chain.

@@ -1,6 +1,6 @@
 import 'server-only';
 import { CURATED_TOKENS, FIAT_CURRENCIES, type FiatCurrency } from './config';
-import type { FiatRates, TokenOption, TokenSafetyData } from './types';
+import type { FiatRates, SearchToken, TokenOption, TokenSafetyData } from './types';
 
 // Pro/Analyst plan by default (the hackathon key). COINGECKO_API_BASE=https://api.coingecko.com/api/v3
 // switches to the free Demo plan. The key never leaves the server.
@@ -225,4 +225,90 @@ export async function getWalletTokenBalances(owner: string): Promise<WalletToken
     if (amountRaw > BigInt(0)) out.push({ mint: b.address, amountRaw, decimals: b.decimals });
   }
   return out;
+}
+
+// ---------- Token search ----------
+
+interface CgSearchPool {
+  attributes: {
+    base_token_price_usd: string | null;
+    quote_token_price_usd: string | null;
+    reserve_in_usd: string | null;
+  };
+  relationships?: {
+    base_token?: { data?: { id: string } | null };
+    quote_token?: { data?: { id: string } | null };
+  };
+}
+
+interface CgIncluded {
+  id: string;
+  type: string;
+  attributes: { address?: string; name?: string | null; symbol?: string | null; image_url?: string | null };
+}
+
+/**
+ * Solana tokens matching a name, ticker or mint address, from CoinGecko's on-chain pool search.
+ * Each token is ranked by the liquidity of the pools it trades in; exact ticker matches come first.
+ */
+export async function searchTokens(query: string): Promise<SearchToken[]> {
+  const res = await cg<{ data: CgSearchPool[] | null; included?: CgIncluded[] | null }>(
+    `/onchain/search/pools?query=${encodeURIComponent(query)}&network=solana&include=base_token,quote_token`,
+    60_000,
+  );
+  if (!res) return [];
+  const tokens = new Map(
+    (res.value.included ?? []).filter((t) => t.type === 'token').map((t) => [t.id, t.attributes]),
+  );
+  const q = query.toLowerCase();
+
+  const found = new Map<string, SearchToken & { topReserve: number }>();
+  for (const pool of res.value.data ?? []) {
+    const reserve = num(pool.attributes.reserve_in_usd) ?? 0;
+    const sides = [
+      { id: pool.relationships?.base_token?.data?.id, price: pool.attributes.base_token_price_usd },
+      { id: pool.relationships?.quote_token?.data?.id, price: pool.attributes.quote_token_price_usd },
+    ];
+    for (const side of sides) {
+      const t = side.id ? tokens.get(side.id) : undefined;
+      const mint = t?.address;
+      if (!t || !mint || !side.price || !(Number(side.price) > 0)) continue;
+      // Pools pair two tokens; only the one the query is about counts.
+      const matches =
+        mint === query || (t.symbol ?? '').toLowerCase().includes(q) || (t.name ?? '').toLowerCase().includes(q);
+      if (!matches) continue;
+      const prev = found.get(mint);
+      if (!prev) {
+        found.set(mint, {
+          mint,
+          symbol: CURATED_TOKENS.find((c) => c.mint === mint)?.symbol ?? t.symbol ?? 'TOKEN',
+          name: t.name ?? null,
+          image: imageUrl(t.image_url),
+          priceUsd: String(side.price),
+          liquidityUsd: reserve,
+          topReserve: reserve,
+        });
+      } else {
+        prev.liquidityUsd += reserve;
+        // Price from the deepest pool.
+        if (reserve > prev.topReserve) {
+          prev.topReserve = reserve;
+          prev.priceUsd = String(side.price);
+        }
+      }
+    }
+  }
+
+  const exact = (t: SearchToken) => t.mint === query || t.symbol.toLowerCase() === q;
+  return Array.from(found.values())
+    .sort((a, b) => Number(exact(b)) - Number(exact(a)) || b.liquidityUsd - a.liquidityUsd)
+    .slice(0, 8)
+    .map((t) => ({
+      mint: t.mint,
+      symbol: t.symbol,
+      name: t.name,
+      image: t.image,
+      priceUsd: t.priceUsd,
+      liquidityUsd: t.liquidityUsd,
+    }));
 }
