@@ -36,6 +36,7 @@ export default function CreateInvoiceForm({
   templates = [],
   profileName = null,
   initialTemplateId = null,
+  initialValues = null,
   clientNames = [],
 }: {
   rates: FiatRates | null;
@@ -43,6 +44,8 @@ export default function CreateInvoiceForm({
   templates?: PublicTemplate[];
   profileName?: string | null;
   initialTemplateId?: string | null;
+  /** Fields of an earlier invoice, when duplicating it. */
+  initialValues?: InvoiceFormValues | null;
   /** Clients from the signed-in freelancer's earlier invoices, newest first. */
   clientNames?: string[];
 }) {
@@ -53,11 +56,14 @@ export default function CreateInvoiceForm({
   const { signIn, busy: signingIn } = useSignIn();
 
   const initialTemplate = templates.find((t) => t.id === initialTemplateId) ?? null;
-  const [values, setValues] = useState<InvoiceFormValues>(() => ({
-    ...EMPTY,
-    freelancerName: profileName ?? '',
-    ...(initialTemplate ? fromTemplate(initialTemplate) : {}),
-  }));
+  const [values, setValues] = useState<InvoiceFormValues>(
+    () =>
+      initialValues ?? {
+        ...EMPTY,
+        freelancerName: profileName ?? '',
+        ...(initialTemplate ? fromTemplate(initialTemplate) : {}),
+      },
+  );
   const [templateId, setTemplateId] = useState<string | null>(initialTemplate?.id ?? null);
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [submitting, setSubmitting] = useState(false);

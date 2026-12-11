@@ -1,3 +1,4 @@
+import { formatDate, formatFiat } from './format';
 import type { HistoryItem } from './types';
 
 /** YYYY-MM-DD for today in UTC. */
@@ -68,7 +69,7 @@ export function totals(items: HistoryItem[], now = new Date()): Totals {
   return t;
 }
 
-export type StatusFilter = 'all' | 'pending' | 'paid';
+export type StatusFilter = 'all' | 'pending' | 'overdue' | 'paid';
 export type PeriodFilter = 'all' | 'month' | '30d' | '90d';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -89,7 +90,9 @@ export function filterHistory(
           ? now.getTime() - 90 * DAY
           : -Infinity;
   return items.filter((i) => {
-    if (f.status !== 'all' && i.status !== f.status) return false;
+    if (f.status === 'overdue') {
+      if (!isOverdue(i, now)) return false;
+    } else if (f.status !== 'all' && i.status !== f.status) return false;
     if (Date.parse(i.createdAt) < since) return false;
     if (q && !`${i.clientName ?? ''} ${i.description} ${i.id}`.toLowerCase().includes(q)) return false;
     return true;
@@ -152,4 +155,14 @@ export function axisTicks(max: number): number[] {
   const pow = 10 ** Math.floor(Math.log10(max));
   const top = [1, 2, 5, 10].map((f) => f * pow).find((v) => v >= max) ?? 10 * pow;
   return [0, top / 2, top];
+}
+
+/** A short, polite reminder the freelancer can send as it is. */
+export function reminderText(item: HistoryItem, overdue: boolean, url: string): string {
+  const hi = item.clientName ? `Hi ${item.clientName}` : 'Hi';
+  const what = `invoice ${item.id} from ${item.freelancerName} for ${formatFiat(item.fiatAmount, item.currency)}`;
+  const line = item.dueDate
+    ? `${hi}, a reminder that ${what} ${overdue ? 'was' : 'is'} due on ${formatDate(item.dueDate)}.`
+    : `${hi}, a reminder about ${what}.`;
+  return `${line} You can pay it with SOL, USDC or any Solana token here: ${url}`;
 }

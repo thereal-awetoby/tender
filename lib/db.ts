@@ -101,6 +101,23 @@ export async function markPaid(invoiceId: string, quoteId: string, signature: st
   return (data ?? []).length > 0;
 }
 
+/** Of these invoices of this recipient: which are paid now, and which have been opened by the client. */
+export async function getUpdates(recipient: string, ids: string[]): Promise<{ paid: string[]; opened: string[] }> {
+  const clean = ids.filter((id) => INVOICE_ID.test(id)).slice(0, 200);
+  if (clean.length === 0) return { paid: [], opened: [] };
+  const { data, error } = await db()
+    .from('invoices')
+    .select('id, status, viewed_at')
+    .eq('recipient', recipient)
+    .in('id', clean);
+  if (error) throw new Error(`Could not load invoice statuses: ${error.message}`);
+  const rows = (data as Pick<InvoiceRow, 'id' | 'status' | 'viewed_at'>[]) ?? [];
+  return {
+    paid: rows.filter((r) => r.status === 'paid').map((r) => r.id),
+    opened: rows.filter((r) => !!r.viewed_at).map((r) => r.id),
+  };
+}
+
 /** Records the first time the client opened the payment page. */
 export async function markViewed(invoiceId: string): Promise<void> {
   const { error } = await db()
@@ -181,6 +198,7 @@ export async function listInvoices(recipient: string, limit = 500): Promise<Invo
 export function toHistoryItem(row: InvoiceRow): HistoryItem {
   return {
     id: row.id,
+    freelancerName: row.freelancer_name,
     createdAt: row.created_at,
     status: row.status,
     clientName: row.client_name,
