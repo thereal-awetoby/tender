@@ -694,48 +694,80 @@ body:has(.page-quiet) .backdrop[data-ready] {
   color: var(--text);
 }
 
-/* ---------- badges and flags ---------- */
+/* ---------- status: a word with a dot, never a pill ---------- */
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  font-size: 12px;
+.status {
   font-weight: 500;
-  color: var(--text-2);
   white-space: nowrap;
+  color: var(--text-2);
 }
 
-.badge-strong {
-  border-color: color-mix(in oklab, var(--text) 34%, transparent);
+.status::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  vertical-align: 0.06em;
+}
+
+.status-paid::before,
+.status-ok::before {
+  background: currentColor;
+}
+
+.status-overdue,
+.status-warn,
+.status-risk {
+  font-weight: 600;
   color: var(--text);
 }
 
-.badge-ink {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 600;
+.status-overdue::before,
+.status-warn::before,
+.status-risk::before {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
+.status-cancelled {
+  color: var(--text-4);
+}
+
+.status-cancelled::before {
+  width: 8px;
+  height: 1.5px;
+  border: 0;
+  border-radius: 1px;
+  background: currentColor;
+  vertical-align: 0.28em;
+}
+
+/* A row that needs a look, said in words. */
 .flag {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
   margin-right: 8px;
-  padding: 0 6px;
-  border: 1px solid color-mix(in oklab, var(--text) 30%, transparent);
-  border-radius: 5px;
+  white-space: nowrap;
   font-family: var(--sans);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text);
   vertical-align: 1px;
+}
+
+.flag::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  vertical-align: 0.1em;
 }
 
 .check.risk .flag {
@@ -2391,10 +2423,8 @@ button.hold:hover:not(:disabled) {
 /* Status and actions sit in fixed columns so amounts line up down the list. */
 .history .row-end {
   display: grid;
-  grid-template-columns: 84px 32px;
-  justify-items: start;
+  grid-template-columns: 32px;
   align-items: center;
-  gap: 0 6px;
 }
 
 .head-end {
@@ -2490,10 +2520,6 @@ button.hold:hover:not(:disabled) {
 .opened .icon {
   margin-left: 4px;
   vertical-align: -2px;
-}
-
-.history .row-end .badge {
-  justify-self: end;
 }
 
 .row.is-cancelled .row-link,
@@ -3694,6 +3720,97 @@ button.hold:hover:not(:disabled) {
   }
 }
 
+/* ---------- Header on small phones ---------- */
+
+.header-inner > a {
+  flex: none;
+}
+
+@media (max-width: 430px) {
+  .nav {
+    gap: 14px;
+  }
+  .nav-cta-more {
+    display: none;
+  }
+}
+
+/* ---------- QR sheet ---------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: sheet-fade 0.16s ease-out;
+}
+.sheet {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(340px, 100%);
+  padding: 18px 22px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--bg-2);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+  text-align: center;
+  animation: sheet-rise 0.2s ease-out;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.sheet-k {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.sheet-title {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+.sheet-qr {
+  display: grid;
+  place-items: center;
+  margin: 14px 0 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #f1f0ed;
+}
+.sheet-url {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 /* ---------- Invoice activity ---------- */
 
 .row-activity {
@@ -4038,15 +4155,10 @@ button.hold:hover:not(:disabled) {
 }
 /* A fixed width keeps the amounts in one column whatever actions a row has. */
 .client-actions {
-  min-width: 228px;
+  min-width: 140px;
   gap: 4px;
 }
-.client-actions .badge {
-  margin-right: 6px;
-}
-.client-overdue {
-  display: none;
-}
+
 
 .wallet-assets {
   margin-top: 20px;
@@ -4169,12 +4281,8 @@ button.hold:hover:not(:disabled) {
     align-items: center;
     min-width: 0;
   }
-  .client-row .avatar,
-  .client-actions .badge {
+  .client-row .avatar {
     display: none;
-  }
-  .client-overdue {
-    display: inline;
   }
 }
 

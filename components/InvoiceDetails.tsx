@@ -14,7 +14,7 @@ export default function InvoiceDetails({
   overdue?: boolean;
 }) {
   const nonUsd = invoice.currency !== 'USD';
-  const badgeClass = status === 'paid' ? 'badge badge-ink' : overdue ? 'badge badge-strong' : 'badge';
+  const kind = status === 'paid' ? 'paid' : status === 'cancelled' ? 'cancelled' : overdue ? 'overdue' : 'due';
 
   return (
     <section className="card">
@@ -32,7 +32,7 @@ export default function InvoiceDetails({
               <DownloadIcon />
             </a>
           )}
-          <span className={badgeClass}>{overdue ? 'Overdue' : BADGE[status]}</span>
+          <span className={`status status-${kind}`}>{overdue ? 'Overdue' : BADGE[status]}</span>
         </div>
       </div>
       <dl className="kv">

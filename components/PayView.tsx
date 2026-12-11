@@ -98,7 +98,7 @@ export default function PayView(p: PayViewProps) {
               <section className="card pay-card">
                 <div className="card-head">
                   <h2 className="card-title">Pay with</h2>
-                  {invoice.autoConvert && <span className="badge">Settles in USDC</span>}
+                  {invoice.autoConvert && <span className="count">Settles in USDC</span>}
                 </div>
 
                 {!p.pricesAvailable && (

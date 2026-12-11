@@ -18,6 +18,9 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 - **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, a chart of what came in each month, invoice history with filters, due and overdue invoices, when each client opened their link, and CSV export. Cancel an unpaid invoice and its link stops taking payments.
 - **Clients** (`/dashboard/clients`): every client with what they paid, what they owe, overdue invoices and how many days they usually take to pay. Remind them on WhatsApp, see their invoices, or start a new one for them.
 - **Wallet and cash out** (`/dashboard/wallet`): the wallet's tokens valued in USD, NGN, EUR or GBP at CoinGecko prices, and services that turn USDC on Solana into bank money (PAJ Cash and Bitget Wallet for naira; Kraken and Coinbase for dollars, euros and pounds). Tender links to them and holds nothing.
+- **Convert to USDC**: swap any token in the wallet to USDC through Jupiter, in one transaction the wallet signs, before cashing out.
+- **Link previews**: pay links, Pay Me pages and token pages have their own preview image (amount, who it's from, status; or price and liquidity), so they read well when shared on WhatsApp or X.
+- **Scan to pay in person**: any unpaid invoice opens as a large QR code from the dashboard, for a client standing in front of you.
 - **Send**: send SOL or any token from the Wallet tab, for example USDC to an exchange or off-ramp deposit address. The server builds and test-runs the transfer (creating the recipient's token account if needed, or paying straight into a token account given as the address); the wallet app signs it. Addresses can be saved by name in the browser.
 - **Statements**: an income statement for any year (every payment received, with totals per currency) and a statement per client (every invoice, paid and owed, with pay links), as multi-page PDFs.
 - **Activity**: each invoice's timeline on the dashboard: sent, opened, each token the client picked, paid.
@@ -77,6 +80,8 @@ app/
   api/invoices/[id]/pdf/route.ts    GET: the invoice as a PDF
   api/tokens/search/route.ts        GET: find Solana tokens by name, ticker or address
   api/wallet/send/route.ts          POST: an unsigned transfer from the signed-in wallet
+  api/wallet/convert/route.ts       POST: an unsigned Jupiter swap to USDC in the same wallet
+  pay/[id]/opengraph-image.tsx      link preview for a pay link (also profile/ and tokens/)
   api/dashboard/statement/route.ts  GET: income statement (?year=) or client statement (?client=), PDF
   api/invoices/[id]/activity/route.ts GET: an invoice's timeline
   api/invoices/[id]/receipt/route.ts GET: PDF receipt
@@ -100,6 +105,8 @@ lib/
   statement.ts      what goes on a statement
   activity.ts       an invoice's timeline
   send.ts           transfers from the Wallet tab
+  convert.ts        swaps to USDC from the Wallet tab
+  og.tsx            the link preview card
   db.ts             Supabase access (server only)
 supabase/
   migration.sql     database schema

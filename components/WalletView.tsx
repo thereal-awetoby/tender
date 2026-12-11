@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import CoinGeckoCredit from './CoinGeckoCredit';
-import SendCard from './SendCard';
+import SendCard, { type MoveMode } from './SendCard';
 import TokenAvatar from './TokenAvatar';
 import { ArrowIcon, BankIcon, ExternalIcon } from './icons';
 import { FIAT_CURRENCIES, OFF_RAMPS, USDC_MINT, type FiatCurrency } from '@/lib/config';
@@ -34,6 +34,7 @@ export default function WalletView({
   const ramps = currency === 'NGN' ? OFF_RAMPS.NGN : OFF_RAMPS.OTHER;
   const [sendMint, setSendMint] = useState<string>(usdc?.mint ?? assets?.[0]?.mint ?? USDC_MINT);
   const [sendFocus, setSendFocus] = useState(0);
+  const [moveMode, setMoveMode] = useState<MoveMode>('send');
 
   return (
     <div className="app-grid">
@@ -98,6 +99,8 @@ export default function WalletView({
             assets={assets}
             mint={sendMint}
             onMint={setSendMint}
+            mode={moveMode}
+            onMode={setMoveMode}
             focusKey={sendFocus}
             currency={currency}
             rate={rate}
@@ -150,6 +153,7 @@ export default function WalletView({
               className="btn btn-ghost btn-block cashout-send"
               onClick={() => {
                 setSendMint(usdc.mint);
+                setMoveMode('send');
                 setSendFocus((n) => n + 1);
               }}
             >

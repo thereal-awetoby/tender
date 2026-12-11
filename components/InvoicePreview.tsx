@@ -26,7 +26,7 @@ export default function InvoicePreview({
     <div className="card preview">
       <div className="sheet-top">
         <span className="sheet-k">Invoice</span>
-        <span className="badge">Due</span>
+        <span className="status status-due">Due</span>
       </div>
       <div className="preview-head">
         <p className="sheet-from">{freelancerName.trim() || 'Your name'}</p>

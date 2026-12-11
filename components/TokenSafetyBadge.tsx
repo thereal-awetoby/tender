@@ -1,10 +1,11 @@
 import { ExternalIcon } from './icons';
 import type { Level, SafetyReport } from '@/lib/types';
 
-export const VERDICT_BADGE: Record<Level, string> = {
-  green: 'badge',
-  yellow: 'badge badge-strong',
-  red: 'badge badge-ink',
+/** A verdict is a word with a dot, not a pill: solid for fine, marigold when it needs a look. */
+export const VERDICT_STATUS: Record<Level, string> = {
+  green: 'status status-ok',
+  yellow: 'status status-warn',
+  red: 'status status-risk',
 };
 
 /**
@@ -28,7 +29,7 @@ export default function TokenSafetyBadge({
           <p className="check-title">Token safety</p>
           <p className="check-src">CoinGecko on-chain data</p>
         </div>
-        <span className={VERDICT_BADGE[report.level]}>{report.title}</span>
+        <span className={VERDICT_STATUS[report.level]}>{report.title}</span>
       </div>
 
       <dl className="kv">
