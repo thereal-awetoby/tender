@@ -6,6 +6,8 @@ import { useMemo, useState, useTransition } from 'react';
 import {
   BanIcon,
   ChatIcon,
+  ClockIcon,
+  CloseIcon,
   CopyIcon,
   DuplicateIcon,
   EyeIcon,
@@ -13,11 +15,12 @@ import {
   LinkIcon,
   ReceiptIcon,
 } from './icons';
+import ActivityList from './ActivityList';
 import type { NoticeData } from './Notice';
 import RowMenu, { type MenuItem } from './RowMenu';
 import { filterHistory, isOverdue, reminderText, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
 import { formatDate, formatFiat, formatUsdMicros } from '@/lib/format';
-import type { HistoryItem } from '@/lib/types';
+import type { ActivityEvent, HistoryItem } from '@/lib/types';
 
 const PAGE = 20;
 
@@ -77,6 +80,21 @@ export default function InvoiceHistory({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const busy = cancelling || refreshing;
+  const [activityOpen, setActivityOpen] = useState<string | null>(null);
+  const [activity, setActivity] = useState<Record<string, ActivityEvent[] | 'loading' | 'error'>>({});
+
+  async function showActivity(id: string) {
+    setActivityOpen(id);
+    if (Array.isArray(activity[id])) return;
+    setActivity((a) => ({ ...a, [id]: 'loading' }));
+    try {
+      const res = await fetch(`/api/invoices/${id}/activity`, { cache: 'no-store' });
+      const json = (await res.json()) as { events?: ActivityEvent[] };
+      setActivity((a) => ({ ...a, [id]: res.ok && json.events ? json.events : 'error' }));
+    } catch {
+      setActivity((a) => ({ ...a, [id]: 'error' }));
+    }
+  }
 
   function askCancel(id: string | null) {
     setConfirming(id);
@@ -114,6 +132,7 @@ export default function InvoiceHistory({
       list.push({ label: 'Invoice PDF', icon: <FileIcon />, href: `/api/invoices/${item.id}/pdf`, download: true });
     }
     list.push(
+      { label: 'Activity', icon: <ClockIcon />, onSelect: () => void showActivity(item.id) },
       { label: 'Copy link', icon: <LinkIcon />, onSelect: () => copy(url, 'Link copied') },
       { label: 'Duplicate', icon: <DuplicateIcon />, href: `/create?from=${item.id}` },
     );
@@ -241,6 +260,28 @@ export default function InvoiceHistory({
                   <span className={badge}>{overdue ? 'Overdue' : BADGE[item.status]}</span>
                   <RowMenu items={menu(item, overdue)} label={`Actions for ${item.description}`} />
                 </div>
+                {activityOpen === item.id && (
+                  <div className="row-activity">
+                    <div className="row-activity-head">
+                      <span>Activity</span>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm icon-btn-quiet"
+                        aria-label="Close activity"
+                        onClick={() => setActivityOpen(null)}
+                      >
+                        <CloseIcon size={16} />
+                      </button>
+                    </div>
+                    {activity[item.id] === 'loading' || activity[item.id] === undefined ? (
+                      <p className="hint-line">Loading</p>
+                    ) : activity[item.id] === 'error' ? (
+                      <p className="hint-line">Could not load the activity. Try again.</p>
+                    ) : (
+                      <ActivityList events={activity[item.id] as ActivityEvent[]} />
+                    )}
+                  </div>
+                )}
                 {item.status === 'pending' && confirming === item.id && (
                   <div className="row-confirm">
                     <p>

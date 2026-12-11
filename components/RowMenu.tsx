@@ -16,7 +16,21 @@ export interface MenuItem {
 }
 
 /** A row's actions behind one icon: arrow keys move, Escape closes, a click outside closes. */
-export default function RowMenu({ items, label }: { items: MenuItem[]; label: string }) {
+export default function RowMenu({
+  items,
+  label,
+  icon,
+  triggerClassName = 'icon-btn icon-btn-quiet',
+  tip,
+}: {
+  items: MenuItem[];
+  label: string;
+  /** The trigger's icon; three dots unless given. */
+  icon?: ReactNode;
+  triggerClassName?: string;
+  /** A tooltip for the trigger. */
+  tip?: string;
+}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,13 +65,14 @@ export default function RowMenu({ items, label }: { items: MenuItem[]; label: st
       <button
         ref={trigger}
         type="button"
-        className="icon-btn icon-btn-quiet"
+        className={triggerClassName}
+        data-tip={open ? undefined : tip}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
       >
-        <MoreIcon />
+        {icon ?? <MoreIcon />}
       </button>
       {open && (
         <div className="menu" role="menu" onKeyDown={onKey}>

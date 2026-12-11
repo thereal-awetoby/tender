@@ -270,3 +270,10 @@ export const ChartIcon = ({ size }: P) => (
     <path d="m7 15 4-4.5 3 3L19.5 7" />
   </Line>
 );
+
+export const ClockIcon = ({ size }: P) => (
+  <Line size={size}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Line>
+);

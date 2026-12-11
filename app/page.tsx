@@ -91,8 +91,8 @@ export default async function Home() {
       title: 'Due dates, PDFs and totals.',
       rows: [
         ['Overdue', 'Flagged on the dashboard'],
-        ['Opened', 'When the client sees the link'],
-        ['Export', 'PDF and CSV'],
+        ['Activity', 'Opened, tokens tried, paid'],
+        ['Export', 'Statements, PDFs and CSV'],
       ],
     },
     {
@@ -114,7 +114,7 @@ export default async function Home() {
       rows: [
         ['Clients', 'Paid, owed, days to pay'],
         ['Wallet', 'Valued in your currency'],
-        ['Cash out', 'Where USDC becomes bank money'],
+        ['Cash out', 'Send USDC to an exchange or off-ramp'],
       ],
     },
   ];

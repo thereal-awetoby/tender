@@ -188,6 +188,11 @@ export interface ClientSummary {
   oldestUnpaid: HistoryItem | null;
 }
 
+/** A client's name as a grouping key: trimmed, single-spaced, lower case. Empty for no name. */
+export function clientKey(name: string | null | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /**
  * History grouped by client name (ignoring case and spacing): clients with overdue invoices
  * first, then others who owe money, then by their latest invoice. Cancelled invoices count
@@ -196,7 +201,7 @@ export interface ClientSummary {
 export function clientSummaries(items: HistoryItem[], now = new Date()): ClientSummary[] {
   const groups = new Map<string, HistoryItem[]>();
   for (const item of items) {
-    const key = (item.clientName ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const key = clientKey(item.clientName);
     const list = groups.get(key);
     if (list) list.push(item);
     else groups.set(key, [item]);

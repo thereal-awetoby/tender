@@ -398,3 +398,222 @@ export function buildInvoicePdf(i: InvoicePdfData): Uint8Array {
   );
   return assemble(p, `Invoice ${i.invoiceId}`, i.freelancerName, i.generatedAt);
 }
+
+// ---------- Statements (several pages) ----------
+
+export interface StatementPdfRow {
+  id: string;
+  date: string;
+  client: string | null;
+  description: string;
+  currency: string;
+  fiatAmount: string;
+  usdMicros: string;
+  status: 'paid' | 'pending' | 'overdue';
+  dueDate: string | null;
+  paidAt: string | null;
+}
+
+export interface StatementPdfData {
+  /** Income: payments received in a period. Client: everything sent to one client. */
+  kind: 'income' | 'client';
+  freelancerName: string;
+  recipient: string;
+  clientName: string | null;
+  /** "1 Jan 2026 to 11 Dec 2026" */
+  period: string;
+  rows: StatementPdfRow[];
+  /** Face value per invoice currency, e.g. ["NGN", "1350000.00", 4]. */
+  faceTotals: { currency: string; amount: string; count: number }[];
+  generatedAt: string;
+  appUrl: string;
+}
+
+/** Cut text to a width, ending with an ellipsis when it doesn't fit. */
+function fit(text: string, font: Font, size: number, max: number): string {
+  if (width(text, font, size) <= max) return text;
+  let out = text;
+  while (out.length > 1 && width(`${out}…`, font, size) > max) out = out.slice(0, -1);
+  return `${out.trimEnd()}…`;
+}
+
+/** "10 Dec 2026" from an ISO time. */
+function dayOf(iso: string): string {
+  return utc(iso).split(',')[0];
+}
+
+const ROW_H = 30;
+const COL = { date: M, id: M + 68, text: M + 142, amount: RIGHT - 92 };
+
+function statementHead(p: Page, title: string, sub: string) {
+  const y = H - M;
+  p.mark(M, y + 2, 24);
+  p.text(M + 31, y - 16, 'tender', 'F2', 15);
+  p.right(RIGHT, y - 16, title, 'F2', 20);
+  p.right(RIGHT, y - 32, sub, 'F1', 9.5, 0.42);
+}
+
+function columnTitles(p: Page, y: number, income: boolean): number {
+  p.text(COL.date, y, income ? 'Paid' : 'Sent', 'F1', 8.5, 0.42);
+  p.text(COL.id, y, 'Invoice', 'F1', 8.5, 0.42);
+  p.text(COL.text, y, income ? 'Client and work' : 'Work and status', 'F1', 8.5, 0.42);
+  p.right(COL.amount, y, 'Amount', 'F1', 8.5, 0.42);
+  p.right(RIGHT, y, 'US dollars', 'F1', 8.5, 0.42);
+  p.line(M, y - 8, RIGHT, y - 8, 0.8, 0.8);
+  return y - 8;
+}
+
+function statusText(r: StatementPdfRow): string {
+  if (r.status === 'paid') return r.paidAt ? `Paid ${dayOf(r.paidAt)}` : 'Paid';
+  if (r.status === 'overdue') return r.dueDate ? `Overdue, was due ${day(r.dueDate)}` : 'Overdue';
+  return r.dueDate ? `Due ${day(r.dueDate)}` : 'Due on receipt';
+}
+
+function statementFooter(p: Page, note: string, page: number, pages: number) {
+  let fy = M + 22;
+  for (const l of wrap(note, 'F1', 8, RIGHT - M - 70)) {
+    p.text(M, fy, l, 'F1', 8, 0.42);
+    fy -= 11;
+  }
+  p.right(RIGHT, M + 22, `Page ${page} of ${pages}`, 'F1', 8, 0.42);
+  p.line(M, M + 38, RIGHT, M + 38);
+}
+
+function assemblePages(pages: Page[], title: string, author: string, generatedAt: string): Uint8Array {
+  const fontObj = (name: string) => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;
+  const d = new Date(generatedAt);
+  const pdfDate = `D:${d.toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z`;
+  const objects: string[] = [];
+  const add = (body: string) => objects.push(body); // returns the new object's number
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add(''); // the page tree, filled in once the pages have numbers
+  add(fontObj('Helvetica'));
+  add(fontObj('Helvetica-Bold'));
+  add(fontObj('Courier'));
+  const info = add(`<< /Title ${pdfString(title)} /Author ${pdfString(author)} /Producer (Tender) /CreationDate (${pdfDate}) >>`);
+  const kids: number[] = [];
+  for (const p of pages) {
+    const content = p.ops.join('\n');
+    const stream = add(`<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`);
+    const annots = p.links.map((l) =>
+      add(
+        `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${l.rect.map((v) => v.toFixed(2)).join(' ')}] /A << /S /URI /URI ${pdfString(l.uri)} >> >>`,
+      ),
+    );
+    kids.push(
+      add(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${stream} 0 R /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}] >>`,
+      ),
+    );
+  }
+  objects[1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
+
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(Buffer.byteLength(out, 'latin1'));
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(out, 'latin1');
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(out, 'latin1'));
+}
+
+/**
+ * An A4 statement over as many pages as it needs: an income statement (what was received in a
+ * period) or a client statement (everything sent to one client, paid and owed).
+ */
+export function buildStatementPdf(s: StatementPdfData): Uint8Array {
+  const income = s.kind === 'income';
+  const title = income ? 'Income statement' : 'Statement';
+  const sum = (keep: (r: StatementPdfRow) => boolean) =>
+    s.rows.filter(keep).reduce((t, r) => t + BigInt(r.usdMicros), BigInt(0));
+  const paid = sum((r) => r.status === 'paid');
+  const owed = sum((r) => r.status !== 'paid');
+  const overdue = s.rows.filter((r) => r.status === 'overdue').length;
+  const clients = new Set(s.rows.map((r) => (r.client ?? '').trim().toLowerCase())).size;
+
+  const pages: Page[] = [];
+  let p = new Page();
+  pages.push(p);
+  statementHead(p, title, s.period);
+
+  // headline figure
+  let y = H - M - 92;
+  const headline = income ? 'Received' : owed > BigInt(0) ? 'Owed' : 'Paid';
+  p.text(M, y, headline, 'F1', 9.5, 0.42);
+  y -= 32;
+  p.text(M, y, usd(String(income || owed === BigInt(0) ? paid : owed)), 'F2', 28);
+  y -= 20;
+  const n = s.rows.length;
+  p.text(
+    M,
+    y,
+    income
+      ? `${n} payment${n === 1 ? '' : 's'} from ${clients} client${clients === 1 ? '' : 's'}`
+      : `${n} invoice${n === 1 ? '' : 's'}, ${s.rows.filter((r) => r.status === 'paid').length} paid`,
+    'F1',
+    9.5,
+    0.42,
+  );
+
+  // parties
+  y -= 44;
+  const col2 = M + (RIGHT - M) / 2;
+  p.text(M, y, income ? 'Paid to' : 'From', 'F1', 9.5, 0.42);
+  p.text(col2, y, income ? 'Issued' : 'Billed to', 'F1', 9.5, 0.42);
+  y -= 16;
+  p.text(M, y, fit(s.freelancerName, 'F2', 11, col2 - M - 12), 'F2', 11);
+  p.text(col2, y, fit(income ? dayOf(s.generatedAt) : (s.clientName ?? 'Not named'), 'F2', 11, RIGHT - col2), 'F2', 11);
+  y -= 14;
+  p.text(M, y, s.recipient, 'F3', 7.6, 0.42);
+  if (!income) p.text(col2, y, `Issued ${dayOf(s.generatedAt)}`, 'F1', 8.5, 0.42);
+
+  // totals
+  const rows: [string, string][] = s.faceTotals.map((t) => [
+    `Invoiced in ${t.currency} (${t.count})`,
+    money(t.amount, t.currency),
+  ]);
+  if (income) rows.push(['Received, at locked dollar values', usd(String(paid))]);
+  else {
+    rows.push(['Paid', usd(String(paid))], ['Owed', usd(String(owed))]);
+    if (overdue > 0) rows.push(['Overdue', `${overdue} invoice${overdue === 1 ? '' : 's'}`]);
+  }
+  y = table(p, y - 10, rows);
+
+  // the invoices
+  y -= 30;
+  y = columnTitles(p, y, income);
+  if (n === 0) {
+    p.text(M, y - 22, income ? 'No payments in this period.' : 'No invoices for this client.', 'F1', 10, 0.42);
+  }
+  for (const r of s.rows) {
+    if (y - ROW_H < M + 50) {
+      p = new Page();
+      pages.push(p);
+      statementHead(p, title, `${s.period}, continued`);
+      y = columnTitles(p, H - M - 62, income);
+    }
+    const top = y - 14;
+    p.text(COL.date, top, dayOf(r.date), 'F1', 9);
+    link(p, COL.id, top, r.id, `${s.appUrl}/pay/${r.id}`, 8.5);
+    const textW = COL.amount - 100 - COL.text;
+    const first = income ? (r.client?.trim() || 'Not named') : r.description;
+    const second = income ? r.description : statusText(r);
+    p.text(COL.text, top, fit(first, 'F1', 9.5, textW), 'F1', 9.5);
+    p.text(COL.text, top - 12, fit(second, 'F1', 8, textW), 'F1', 8, 0.42);
+    p.right(COL.amount, top, money(r.fiatAmount, r.currency), 'F1', 9.5);
+    p.right(RIGHT, top, usd(r.usdMicros), 'F2', 9.5);
+    y -= ROW_H;
+    p.line(M, y, RIGHT, y, 0.9, 0.5);
+  }
+
+  const note = income
+    ? 'Each payment is a Solana transaction to the wallet above; open an invoice number to see it and its receipt. Dollar values were locked when each invoice was created, at CoinGecko API exchange rates.'
+    : 'Open an invoice number to view it, or to pay one that is still open. Dollar values were locked when each invoice was created, at CoinGecko API exchange rates.';
+  pages.forEach((page, i) => statementFooter(page, note, i + 1, pages.length));
+
+  return assemblePages(pages, income ? `Income statement ${s.period}` : `Statement for ${s.clientName ?? 'client'}`, s.freelancerName, s.generatedAt);
+}
