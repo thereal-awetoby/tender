@@ -133,7 +133,6 @@ export default async function Home() {
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">Invoices on Solana</p>
             <h1 className="hero-title">
               Invoice in your currency. <span className="dim">Get paid in any token.</span>
             </h1>
