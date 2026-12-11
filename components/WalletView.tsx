@@ -147,6 +147,19 @@ export default function WalletView({
             <li>Send it from this wallet to the address they give you.</li>
             <li>Check the payout amount before you confirm.</li>
           </ol>
+          {assets?.some((a) => a.mint !== USDC_MINT) && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-block cashout-send"
+              onClick={() => {
+                setSendMint(assets.find((a) => a.mint !== USDC_MINT)!.mint);
+                setMoveMode('convert');
+                setSendFocus((n) => n + 1);
+              }}
+            >
+              Convert other tokens to USDC
+            </button>
+          )}
           {usdc && (
             <button
               type="button"
