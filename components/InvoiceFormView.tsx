@@ -2,7 +2,7 @@ import type { FormEvent, ReactNode } from 'react';
 import CoinGeckoCredit from './CoinGeckoCredit';
 import InvoicePreview from './InvoicePreview';
 import { ArrowIcon } from './icons';
-import { FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '@/lib/config';
+import { DUE_OPTIONS, FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '@/lib/config';
 import { dueDateIn } from '@/lib/accounting';
 import { formatDate, formatFiat, formatRate, formatUsdMicros } from '@/lib/format';
 import { usdMicrosFromFiat } from '@/lib/rate-lock';
@@ -18,13 +18,6 @@ export interface InvoiceFormValues {
   /** 0 means due on receipt. */
   dueInDays: number;
 }
-
-export const DUE_OPTIONS = [
-  { days: 0, label: 'On receipt' },
-  { days: 7, label: '7 days' },
-  { days: 14, label: '14 days' },
-  { days: 30, label: '30 days' },
-];
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
 

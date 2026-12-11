@@ -2091,6 +2091,38 @@ button.hold:hover:not(:disabled) {
   justify-content: flex-start;
 }
 
+.howto-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.howto-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  counter-increment: step;
+}
+
+.howto-list li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .dash-aside {
   display: grid;
   align-content: start;
@@ -2283,6 +2315,124 @@ button.row-receipt {
 .row-confirm-actions {
   display: flex;
   gap: 8px;
+}
+
+/* ---------- row menu ---------- */
+
+.menu-wrap {
+  position: relative;
+}
+
+/* The open menu's row sits above the rows below it. */
+.row:has(.menu) {
+  z-index: 3;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -8px;
+  z-index: 5;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  box-shadow: var(--edge), 0 24px 60px -20px rgba(0, 0, 0, 0.85);
+  animation: rise 0.18s ease both;
+}
+
+.menu-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 13.5px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.menu-item.separate {
+  margin-top: 7px;
+}
+
+.menu-item.separate::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- notices ---------- */
+
+.notice-host {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 12px 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--edge), var(--lift);
+  pointer-events: auto;
+  animation: rise 0.3s ease both;
+}
+
+.toast-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toast-body {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.toast-close:hover {
+  background: var(--fill-2);
+  color: var(--text);
 }
 
 .rows-compact .row {
@@ -2652,7 +2802,9 @@ button.row-receipt {
   .wallet-hint,
   .hold,
   .row-confirm,
-  .qr-panel {
+  .qr-panel,
+  .menu,
+  .toast {
     corner-shape: squircle;
   }
 
@@ -2958,6 +3110,13 @@ button.row-receipt {
 
   .row-confirm-actions {
     width: 100%;
+  }
+
+  .notice-host {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+    width: auto;
   }
 
   .row-confirm-actions .btn {

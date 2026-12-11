@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
-import { filterHistory, isOverdue, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
+import type { NoticeData } from './Notice';
+import RowMenu, { type MenuItem } from './RowMenu';
+import { filterHistory, isOverdue, reminderText, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
 import { formatDate, formatFiat, formatUsdMicros } from '@/lib/format';
 import type { HistoryItem } from '@/lib/types';
 
@@ -14,6 +16,7 @@ const BADGE: Record<HistoryItem['status'], string> = { pending: 'Due', paid: 'Pa
 const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'pending', label: 'Due' },
+  { value: 'overdue', label: 'Overdue' },
   { value: 'paid', label: 'Paid' },
 ];
 
@@ -38,7 +41,15 @@ function rowNote(item: HistoryItem, overdue: boolean): string {
   return parts.join(' · ');
 }
 
-export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
+export default function InvoiceHistory({
+  items,
+  appUrl,
+  onNotice,
+}: {
+  items: HistoryItem[];
+  appUrl: string;
+  onNotice: (notice: Omit<NoticeData, 'key'>) => void;
+}) {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [period, setPeriod] = useState<PeriodFilter>('all');
   const [query, setQuery] = useState('');
@@ -55,6 +66,41 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
   function askCancel(id: string | null) {
     setConfirming(id);
     setCancelError(null);
+  }
+
+  async function copy(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      onNotice({ title: done });
+    } catch {
+      onNotice({ title: 'Copying is blocked in this browser', body: text });
+    }
+  }
+
+  function menu(item: HistoryItem, overdue: boolean): MenuItem[] {
+    const url = `${appUrl}/pay/${item.id}`;
+    const list: MenuItem[] = [];
+    if (item.status === 'pending') {
+      const reminder = reminderText(item, overdue, url);
+      list.push(
+        { label: 'Remind on WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(reminder)}`, newTab: true },
+        { label: 'Copy reminder', onSelect: () => copy(reminder, 'Reminder copied') },
+      );
+    }
+    if (item.status === 'paid') {
+      list.push({ label: 'Download receipt', href: `/api/invoices/${item.id}/receipt`, download: true });
+    }
+    if (item.status !== 'cancelled') {
+      list.push({ label: 'Download invoice', href: `/api/invoices/${item.id}/pdf`, download: true });
+    }
+    list.push(
+      { label: 'Copy link', onSelect: () => copy(url, 'Link copied') },
+      { label: 'Duplicate', href: `/create?from=${item.id}` },
+    );
+    if (item.status === 'pending') {
+      list.push({ label: 'Cancel invoice', onSelect: () => askCancel(item.id), separate: true });
+    }
+    return list;
   }
 
   async function cancel(id: string) {
@@ -163,16 +209,7 @@ export default function InvoiceHistory({ items }: { items: HistoryItem[] }) {
                 </div>
                 <div className="row-end">
                   <span className={badge}>{overdue ? 'Overdue' : BADGE[item.status]}</span>
-                  {item.status === 'paid' && (
-                    <a className="row-receipt" href={`/api/invoices/${item.id}/receipt`} download>
-                      Receipt
-                    </a>
-                  )}
-                  {item.status === 'pending' && confirming !== item.id && (
-                    <button type="button" className="row-receipt" onClick={() => askCancel(item.id)}>
-                      Cancel
-                    </button>
-                  )}
+                  <RowMenu items={menu(item, overdue)} label={`More for ${item.description}`} />
                 </div>
                 {item.status === 'pending' && confirming === item.id && (
                   <div className="row-confirm">

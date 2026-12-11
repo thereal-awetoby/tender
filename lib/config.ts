@@ -7,6 +7,14 @@ export const FIAT_CURRENCIES = ['USD', 'NGN', 'EUR', 'GBP'] as const;
 export type FiatCurrency = (typeof FIAT_CURRENCIES)[number];
 export const FIAT_SYMBOLS: Record<FiatCurrency, string> = { USD: '$', NGN: '₦', EUR: '€', GBP: '£' };
 
+/** When an invoice can be due, in days from creation. 0 means on receipt. */
+export const DUE_OPTIONS = [
+  { days: 0, label: 'On receipt' },
+  { days: 7, label: '7 days' },
+  { days: 14, label: '14 days' },
+  { days: 30, label: '30 days' },
+];
+
 /** How long a token amount stays locked after the client picks a token. */
 export const QUOTE_TTL_SECONDS = 300;
 

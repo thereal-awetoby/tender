@@ -110,6 +110,7 @@ export interface PublicTemplate {
 /** One row of the freelancer's history. */
 export interface HistoryItem {
   id: string;
+  freelancerName: string;
   createdAt: string;
   status: InvoiceRow['status'];
   clientName: string | null;

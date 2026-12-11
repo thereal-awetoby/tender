@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import CoinGeckoCredit from './CoinGeckoCredit';
+import HowToPay from './HowToPay';
 import InvoiceDetails from './InvoiceDetails';
 import LiquidityWarning from './LiquidityWarning';
 import PaidState from './PaidState';
@@ -189,6 +190,7 @@ export default function PayView(p: PayViewProps) {
 
           <aside className="app-aside">
             <InvoiceDetails invoice={invoice} status={status} overdue={overdue} />
+            {status === 'pending' && !p.ownWallet && <HowToPay />}
           </aside>
         </div>
       </div>
