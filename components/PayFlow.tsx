@@ -25,12 +25,15 @@ export default function PayFlow({
   initialPaid,
   tokens,
   pricesAvailable,
+  trackView = false,
   share,
 }: {
   invoice: PublicInvoice;
   initialPaid: PaidDetails | null;
   tokens: TokenOption[];
   pricesAvailable: boolean;
+  /** Tell the freelancer the client opened the link. */
+  trackView?: boolean;
   /** Shown above the checkout right after the freelancer creates the invoice. */
   share?: ReactNode;
 }) {
@@ -72,6 +75,12 @@ export default function PayFlow({
   useEffect(() => {
     if (invoice.status !== 'paid') void checkStatus();
   }, [invoice.status, checkStatus]);
+
+  useEffect(() => {
+    if (trackView && invoice.status === 'pending') {
+      fetch(`/api/invoices/${invoice.id}/view`, { method: 'POST', keepalive: true }).catch(() => undefined);
+    }
+  }, [trackView, invoice.id, invoice.status]);
 
   // With a wallet connected, show which of its tokens can pay.
   useEffect(() => {

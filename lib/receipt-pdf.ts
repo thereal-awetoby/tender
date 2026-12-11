@@ -28,6 +28,27 @@ export interface ReceiptData {
   generatedAt: string;
 }
 
+/** An invoice as a document, for the client's records or to print. */
+export interface InvoicePdfData {
+  invoiceId: string;
+  freelancerName: string;
+  recipient: string;
+  clientName: string | null;
+  description: string;
+  currency: FiatCurrency;
+  fiatAmount: string;
+  fxRate: string;
+  usdMicros: string;
+  lockedAt: string;
+  /** YYYY-MM-DD, or null when due on receipt. */
+  dueDate: string | null;
+  status: 'pending' | 'paid' | 'cancelled';
+  paidAt: string | null;
+  autoConvert: boolean;
+  payUrl: string;
+  generatedAt: string;
+}
+
 // Helvetica and Helvetica-Bold advance widths for ASCII 32..126 (Adobe AFM, 1/1000 em).
 const HELV = [
   278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556,
@@ -114,6 +135,13 @@ function utc(iso: string): string {
   return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm} UTC`;
 }
 
+/** "24 Dec 2026" from YYYY-MM-DD. */
+function day(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d} ${months[m - 1]} ${y}`;
+}
+
 function rate(fiatPerUsd: string, currency: string): string {
   const v = Number(fiatPerUsd);
   const shown = v < 10 ? v.toFixed(4) : grouped(v.toFixed(2));
@@ -171,104 +199,105 @@ function pdfString(s: string): string {
     .join('')}>`;
 }
 
-export function buildReceiptPdf(r: ReceiptData): Uint8Array {
-  const W = 595.28;
-  const H = 841.89;
-  const M = 56;
-  const right = W - M;
-  const p = new Page();
+const W = 595.28;
+const H = 841.89;
+const M = 56;
+const RIGHT = W - M;
+
+interface Common {
+  invoiceId: string;
+  freelancerName: string;
+  recipient: string;
+  clientName: string | null;
+  description: string;
+  currency: FiatCurrency;
+  fiatAmount: string;
+  usdMicros: string;
+  lockedAt: string;
+}
+
+/** Logo, document title, amount, both parties and what it is for. Returns where the page continues. */
+function top(p: Page, d: Common, title: string, sub: string, amountLabel: string): number {
   let y = H - M;
 
   // header
   p.mark(M, y + 2, 24);
   p.text(M + 31, y - 16, 'tender', 'F2', 15);
-  p.right(right, y - 16, 'Receipt', 'F2', 20);
-  p.right(right, y - 32, `Paid ${utc(r.paidAt)}`, 'F1', 9.5, 0.42);
+  p.right(RIGHT, y - 16, title, 'F2', 20);
+  p.right(RIGHT, y - 32, sub, 'F1', 9.5, 0.42);
 
   // amount
   y -= 92;
-  p.text(M, y, 'Amount paid', 'F1', 9.5, 0.42);
+  p.text(M, y, amountLabel, 'F1', 9.5, 0.42);
   y -= 32;
-  p.text(M, y, money(r.fiatAmount, r.currency), 'F2', 28);
+  p.text(M, y, money(d.fiatAmount, d.currency), 'F2', 28);
   y -= 20;
-  const lockLine = r.currency === 'USD' ? `Locked ${utc(r.lockedAt)}` : `${usd(r.usdMicros)} locked ${utc(r.lockedAt)}`;
+  const lockLine = d.currency === 'USD' ? `Locked ${utc(d.lockedAt)}` : `${usd(d.usdMicros)} locked ${utc(d.lockedAt)}`;
   p.text(M, y, lockLine, 'F1', 9.5, 0.42);
 
   // parties
   y -= 44;
-  const col2 = M + (right - M) / 2;
+  const col2 = M + (RIGHT - M) / 2;
   p.text(M, y, 'From', 'F1', 9.5, 0.42);
   p.text(col2, y, 'Billed to', 'F1', 9.5, 0.42);
   y -= 16;
-  p.text(M, y, r.freelancerName, 'F2', 11);
-  p.text(col2, y, r.clientName || 'Not named', 'F2', 11, r.clientName ? 0.07 : 0.42);
+  p.text(M, y, d.freelancerName, 'F2', 11);
+  p.text(col2, y, d.clientName || 'Not named', 'F2', 11, d.clientName ? 0.07 : 0.42);
   y -= 14;
-  p.text(M, y, r.recipient, 'F3', 7.6, 0.42);
+  p.text(M, y, d.recipient, 'F3', 7.6, 0.42);
 
   // description
   y -= 34;
   p.text(M, y, 'For', 'F1', 9.5, 0.42);
   y -= 16;
-  for (const line of wrap(r.description, 'F1', 11, right - M).slice(0, 4)) {
+  for (const line of wrap(d.description, 'F1', 11, RIGHT - M).slice(0, 4)) {
     p.text(M, y, line, 'F1', 11);
     y -= 15;
   }
+  return y;
+}
 
-  // details
+/** Label and value rows between hairlines. */
+function table(p: Page, y: number, rows: [string, string][]): number {
   y -= 18;
-  const rows: [string, string][] = [
-    ['Invoice', r.invoiceId],
-    ['Invoice value', money(r.fiatAmount, r.currency)],
-  ];
-  if (r.currency !== 'USD') rows.push(['Exchange rate', rate(r.fxRate, r.currency)], ['Value locked', usd(r.usdMicros)]);
-  rows.push(['Locked at', utc(r.lockedAt)]);
-  rows.push(['Paid with', `${r.paidAmount} ${r.paidSymbol}`]);
-  if (r.receivedAmount && r.receivedSymbol) rows.push(['Received', `${r.receivedAmount} ${r.receivedSymbol}`]);
-  rows.push(['Network', 'Solana mainnet'], ['Paid at', utc(r.paidAt)]);
-  p.line(M, y + 12, right, y + 12, 0.8, 0.8);
+  p.line(M, y + 12, RIGHT, y + 12, 0.8, 0.8);
   for (const [k, v] of rows) {
     y -= 8;
     p.text(M, y, k, 'F1', 10, 0.42);
-    p.right(right, y, v, 'F1', 10);
+    p.right(RIGHT, y, v, 'F1', 10);
     y -= 12;
-    p.line(M, y, right, y);
+    p.line(M, y, RIGHT, y);
     y -= 4;
   }
+  return y;
+}
 
-  // transaction
-  y -= 24;
-  p.text(M, y, 'Transaction', 'F1', 9.5, 0.42);
-  y -= 15;
-  p.text(M, y, r.signature, 'F3', 7.6);
-  y -= 16;
-  const solscan = `https://solscan.io/tx/${r.signature}`;
-  const label = 'View on Solscan';
-  p.text(M, y, label, 'F2', 9.5);
-  p.line(M, y - 2, M + width(label, 'F2', 9.5), y - 2, 0.07, 0.6);
-  p.links.push({ rect: [M, y - 4, M + width(label, 'F2', 9.5), y + 10], uri: solscan });
-
-  // footer
+/** Small print above the bottom hairline, then the invoice link. */
+function footer(p: Page, note: string, payUrl: string) {
   let fy = M + 22;
-  for (const line of wrap(
-    'Tender generated this receipt from the payment recorded on Solana. Prices and exchange rates from CoinGecko API.',
-    'F1',
-    8,
-    right - M,
-  )) {
+  for (const line of wrap(note, 'F1', 8, RIGHT - M)) {
     p.text(M, fy, line, 'F1', 8, 0.42);
     fy -= 11;
   }
-  p.text(M, fy - 2, r.payUrl, 'F1', 8, 0.42);
-  p.line(M, M + 38, right, M + 38);
+  p.text(M, fy - 2, payUrl, 'F1', 8, 0.42);
+  p.line(M, M + 38, RIGHT, M + 38);
+}
 
-  // assemble
+/** Underlined text that opens a URL. */
+function link(p: Page, x: number, y: number, label: string, uri: string, size: number) {
+  p.text(x, y, label, 'F2', size);
+  p.line(x, y - 2, x + width(label, 'F2', size), y - 2, 0.07, 0.6);
+  p.links.push({ rect: [x, y - 4, x + width(label, 'F2', size), y + size + 0.5], uri });
+}
+
+function assemble(p: Page, title: string, author: string, generatedAt: string): Uint8Array {
   const content = p.ops.join('\n');
   const annots = p.links.map(
     (l) =>
       `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${l.rect.map((v) => v.toFixed(2)).join(' ')}] /A << /S /URI /URI ${pdfString(l.uri)} >> >>`,
   );
   const fontObj = (name: string) => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`;
-  const d = new Date(r.generatedAt);
+  const d = new Date(generatedAt);
   const pdfDate = `D:${d.toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z`;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -278,7 +307,7 @@ export function buildReceiptPdf(r: ReceiptData): Uint8Array {
     fontObj('Helvetica-Bold'),
     fontObj('Courier'),
     `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
-    `<< /Title ${pdfString(`Receipt ${r.invoiceId}`)} /Author ${pdfString(r.freelancerName)} /Producer (Tender) /CreationDate (${pdfDate}) >>`,
+    `<< /Title ${pdfString(title)} /Author ${pdfString(author)} /Producer (Tender) /CreationDate (${pdfDate}) >>`,
     ...annots,
   ];
   let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
@@ -292,4 +321,80 @@ export function buildReceiptPdf(r: ReceiptData): Uint8Array {
   for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`;
   out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new Uint8Array(Buffer.from(out, 'latin1'));
+}
+
+export function buildReceiptPdf(r: ReceiptData): Uint8Array {
+  const p = new Page();
+  let y = top(p, r, 'Receipt', `Paid ${utc(r.paidAt)}`, 'Amount paid');
+
+  const rows: [string, string][] = [
+    ['Invoice', r.invoiceId],
+    ['Invoice value', money(r.fiatAmount, r.currency)],
+  ];
+  if (r.currency !== 'USD') rows.push(['Exchange rate', rate(r.fxRate, r.currency)], ['Value locked', usd(r.usdMicros)]);
+  rows.push(['Locked at', utc(r.lockedAt)]);
+  rows.push(['Paid with', `${r.paidAmount} ${r.paidSymbol}`]);
+  if (r.receivedAmount && r.receivedSymbol) rows.push(['Received', `${r.receivedAmount} ${r.receivedSymbol}`]);
+  rows.push(['Network', 'Solana mainnet'], ['Paid at', utc(r.paidAt)]);
+  y = table(p, y, rows);
+
+  // transaction
+  y -= 24;
+  p.text(M, y, 'Transaction', 'F1', 9.5, 0.42);
+  y -= 15;
+  p.text(M, y, r.signature, 'F3', 7.6);
+  y -= 16;
+  link(p, M, y, 'View on Solscan', `https://solscan.io/tx/${r.signature}`, 9.5);
+
+  footer(
+    p,
+    'Tender generated this receipt from the payment recorded on Solana. Prices and exchange rates from CoinGecko API.',
+    r.payUrl,
+  );
+  return assemble(p, `Receipt ${r.invoiceId}`, r.freelancerName, r.generatedAt);
+}
+
+export function buildInvoicePdf(i: InvoicePdfData): Uint8Array {
+  const p = new Page();
+  let sub = i.dueDate ? `Due by ${day(i.dueDate)}` : 'Due on receipt';
+  if (i.status === 'paid') sub = i.paidAt ? `Paid ${utc(i.paidAt)}` : 'Paid';
+  if (i.status === 'cancelled') sub = 'Cancelled';
+  let y = top(p, i, 'Invoice', sub, i.status === 'paid' ? 'Amount paid' : 'Amount due');
+
+  const rows: [string, string][] = [
+    ['Invoice', i.invoiceId],
+    ['Issued', utc(i.lockedAt)],
+    ['Due', i.dueDate ? day(i.dueDate) : 'On receipt'],
+    ['Invoice value', money(i.fiatAmount, i.currency)],
+  ];
+  if (i.currency !== 'USD') rows.push(['Exchange rate', rate(i.fxRate, i.currency)], ['Value locked', usd(i.usdMicros)]);
+  rows.push(['Settles in', i.autoConvert ? 'USDC' : 'The token the client pays with']);
+  rows.push(['Network', 'Solana mainnet']);
+  y = table(p, y, rows);
+
+  if (i.status === 'pending') {
+    y -= 24;
+    p.text(M, y, 'Pay online', 'F1', 9.5, 0.42);
+    y -= 18;
+    link(p, M, y, i.payUrl.replace(/^https?:\/\//, ''), i.payUrl, 11);
+    y -= 18;
+    for (const line of wrap(
+      'Open the link and pay with SOL, USDC or any Solana token. The token amount is worked out at live prices when you pick a token, and held for 5 minutes.',
+      'F1',
+      9.5,
+      RIGHT - M,
+    )) {
+      p.text(M, y, line, 'F1', 9.5, 0.42);
+      y -= 13;
+    }
+  }
+
+  footer(
+    p,
+    i.currency === 'USD'
+      ? 'Tender generated this invoice. Token prices come from CoinGecko API at the moment the client pays.'
+      : 'Tender generated this invoice. Its value in US dollars was locked when it was created, at the exchange rate from CoinGecko API.',
+    i.payUrl,
+  );
+  return assemble(p, `Invoice ${i.invoiceId}`, i.freelancerName, i.generatedAt);
 }

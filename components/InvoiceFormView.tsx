@@ -3,7 +3,8 @@ import CoinGeckoCredit from './CoinGeckoCredit';
 import InvoicePreview from './InvoicePreview';
 import { ArrowIcon } from './icons';
 import { FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '@/lib/config';
-import { formatFiat, formatRate, formatUsdMicros } from '@/lib/format';
+import { dueDateIn } from '@/lib/accounting';
+import { formatDate, formatFiat, formatRate, formatUsdMicros } from '@/lib/format';
 import { usdMicrosFromFiat } from '@/lib/rate-lock';
 import type { FiatRates } from '@/lib/types';
 
@@ -14,7 +15,16 @@ export interface InvoiceFormValues {
   currency: FiatCurrency;
   amount: string;
   autoConvert: boolean;
+  /** 0 means due on receipt. */
+  dueInDays: number;
 }
+
+export const DUE_OPTIONS = [
+  { days: 0, label: 'On receipt' },
+  { days: 7, label: '7 days' },
+  { days: 14, label: '14 days' },
+  { days: 30, label: '30 days' },
+];
 
 const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
 
@@ -49,6 +59,7 @@ export default function InvoiceFormView({
   walletSlot,
   walletNote,
   addressSlot,
+  clientSuggestions = [],
   templatesSlot,
   saveSlot,
   rates,
@@ -65,6 +76,8 @@ export default function InvoiceFormView({
   walletNote?: string;
   /** Pasting an address instead of connecting, shown under the wallet row. */
   addressSlot?: ReactNode;
+  /** Clients from earlier invoices, offered as the client name is typed. */
+  clientSuggestions?: string[];
   /** Saved templates (or a prompt to sign in), shown above the fields. */
   templatesSlot?: ReactNode;
   /** "Save as a template" switch, shown under the USDC switch. */
@@ -133,7 +146,16 @@ export default function InvoiceFormView({
               onChange={(e) => onChange({ clientName: e.target.value })}
               maxLength={80}
               placeholder="Northwind Ltd"
+              list={clientSuggestions.length > 0 ? 'f-client-list' : undefined}
+              autoComplete="off"
             />
+            {clientSuggestions.length > 0 && (
+              <datalist id="f-client-list">
+                {clientSuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            )}
           </div>
 
           <div className="field">
@@ -187,6 +209,29 @@ export default function InvoiceFormView({
             )}
           </div>
 
+          <div className="field">
+            <span className="label">Payment due</span>
+            <div className="seg" role="radiogroup" aria-label="Payment due">
+              {DUE_OPTIONS.map((o) => (
+                <button
+                  key={o.days}
+                  type="button"
+                  role="radio"
+                  aria-checked={o.days === values.dueInDays}
+                  className={o.days === values.dueInDays ? 'on' : undefined}
+                  onClick={() => onChange({ dueInDays: o.days })}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="hint">
+              {values.dueInDays > 0
+                ? `Due by ${formatDate(dueDateIn(values.dueInDays))}. After that it shows as overdue.`
+                : 'Due as soon as your client opens it.'}
+            </p>
+          </div>
+
           <label className="switch-row">
             <span>
               <span className="t">Receive USDC</span>
@@ -238,6 +283,7 @@ export default function InvoiceFormView({
           rate={rate}
           usdMicros={usdMicros}
           autoConvert={values.autoConvert}
+          dueInDays={values.dueInDays}
         />
       </aside>
     </div>

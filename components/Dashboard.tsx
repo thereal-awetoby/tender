@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import AccountingSummary from './AccountingSummary';
 import { ArrowIcon } from './icons';
 import InvoiceHistory from './InvoiceHistory';
+import MonthlyChart from './MonthlyChart';
 import ProfileCard from './ProfileCard';
 import TemplateList from './TemplateList';
 import { shortAddress } from '@/lib/format';
@@ -76,6 +77,7 @@ export default function Dashboard({
         <AccountingSummary items={history} />
         <div className="app-grid dash-grid">
           <div className="dash-main">
+            {history.some((h) => h.status === 'paid') && <MonthlyChart items={history} />}
             <InvoiceHistory items={history} />
           </div>
           <aside className="dash-aside">

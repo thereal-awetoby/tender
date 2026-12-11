@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   title: { default: 'Tender — Invoice in your currency, get paid in any token', template: '%s · Tender' },
   twitter: { card: 'summary_large_image' },
   description: 'Invoice in USD, NGN, EUR or GBP and get paid in any Solana token, with the value locked from the start.',
-  icons: { icon: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Tender', statusBarStyle: 'black' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b0b0a' };

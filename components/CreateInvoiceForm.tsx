@@ -18,6 +18,7 @@ const EMPTY: InvoiceFormValues = {
   currency: 'USD',
   amount: '',
   autoConvert: false,
+  dueInDays: 0,
 };
 
 function fromTemplate(t: PublicTemplate): Partial<InvoiceFormValues> {
@@ -35,12 +36,15 @@ export default function CreateInvoiceForm({
   templates = [],
   profileName = null,
   initialTemplateId = null,
+  clientNames = [],
 }: {
   rates: FiatRates | null;
   signedInWallet?: string | null;
   templates?: PublicTemplate[];
   profileName?: string | null;
   initialTemplateId?: string | null;
+  /** Clients from the signed-in freelancer's earlier invoices, newest first. */
+  clientNames?: string[];
 }) {
   const router = useRouter();
   const { publicKey } = useWallet();
@@ -190,6 +194,7 @@ export default function CreateInvoiceForm({
         !walletAddress && pasting ? 'Payments go to the address below. Check it before you send the link.' : undefined
       }
       addressSlot={addressSlot}
+      clientSuggestions={signedIn ? clientNames : []}
       templatesSlot={templatesSlot}
       saveSlot={saveSlot}
       rates={rates}

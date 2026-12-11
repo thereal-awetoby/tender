@@ -5,6 +5,7 @@ import ShareCard from '@/components/ShareCard';
 import { getCuratedTokens } from '@/lib/coingecko';
 import { CURATED_TOKENS } from '@/lib/config';
 import { getInvoice, getPaidDetails, toPublicInvoice } from '@/lib/db';
+import { formatFiat } from '@/lib/format';
 import type { TokenOption } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -34,13 +35,24 @@ export default async function PayPage({ params, searchParams }: Props) {
     tokens = CURATED_TOKENS.map((t) => ({ ...t, name: null, image: null, priceUsd: null, change24h: null }));
   }
 
+  // Right after creating it, the freelancer lands here: show the share card, and don't count it as opened.
+  const justCreated = searchParams.created === '1';
   return (
     <PayFlow
       invoice={toPublicInvoice(invoice)}
       initialPaid={paid}
       tokens={tokens}
       pricesAvailable={pricesAvailable}
-      share={searchParams.created === '1' && invoice.status === 'pending' ? <ShareCard invoiceId={invoice.id} /> : null}
+      trackView={!justCreated}
+      share={
+        justCreated && invoice.status === 'pending' ? (
+          <ShareCard
+            invoiceId={invoice.id}
+            freelancerName={invoice.freelancer_name}
+            amount={formatFiat(invoice.fiat_amount, invoice.fiat_currency)}
+          />
+        ) : null
+      }
     />
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
 import { ArrowIcon } from './icons';
 import { FIAT_CURRENCIES, type FiatCurrency } from '@/lib/config';
 import type { PublicProfile } from '@/lib/types';
@@ -59,6 +60,34 @@ export default function ProfileCard({
     }
   }
 
+  const [showQr, setShowQr] = useState(false);
+  const qrRef = useRef<HTMLDivElement>(null);
+
+  /** The QR code as a PNG on white, large enough to print. */
+  function downloadQr() {
+    const svg = qrRef.current?.querySelector('svg');
+    if (!svg || !profile) return;
+    const img = new Image();
+    img.onload = () => {
+      const size = 1024;
+      const pad = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = size + pad * 2;
+      canvas.height = size + pad * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, pad, pad, size, size);
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `tender-${profile.username}-qr.png`;
+      a.click();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+  }
+
   async function copy() {
     if (!url) return;
     try {
@@ -90,10 +119,31 @@ export default function ProfileCard({
             {copied ? 'Copied' : 'Copy'}
           </button>
         </div>
-        <a href={url} className="btn btn-ghost btn-sm btn-block open-page">
-          Open page
-          <ArrowIcon />
-        </a>
+        <div className="profile-actions">
+          <a href={url} className="btn btn-ghost btn-sm">
+            Open page
+            <ArrowIcon />
+          </a>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            aria-expanded={showQr}
+            onClick={() => setShowQr((v) => !v)}
+          >
+            {showQr ? 'Hide QR code' : 'QR code'}
+          </button>
+        </div>
+        {showQr && (
+          <div className="qr-panel">
+            <div className="qr-tile" ref={qrRef}>
+              <QRCodeSVG value={url} size={176} level="M" marginSize={0} fgColor="#0b0b0a" bgColor="#f1f0ed" />
+            </div>
+            <p className="hint-line">Print it or keep it on your phone. Scanning it opens your Pay Me page.</p>
+            <button type="button" className="text-btn" onClick={downloadQr}>
+              Download PNG
+            </button>
+          </div>
+        )}
       </section>
     );
   }

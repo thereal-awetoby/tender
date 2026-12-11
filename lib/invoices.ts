@@ -1,4 +1,5 @@
 import 'server-only';
+import { dueDateIn } from './accounting';
 import { FIAT_CURRENCIES, MIN_USD_MICROS, type FiatCurrency } from './config';
 import { getFiatRates } from './coingecko';
 import { insertInvoice, newInvoiceId } from './db';
@@ -33,6 +34,17 @@ export function parseAmount(value: unknown): string {
   return amount;
 }
 
+/** Days until payment is due, from the create form. Empty or 0 means on receipt. */
+export function parseDueInDays(value: unknown): number | null {
+  if (value == null || value === '' || value === 0 || value === '0') return null;
+  const days =
+    typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    throw new InvoiceInputError(400, 'Pick when the invoice is due: on receipt, or within a year.');
+  }
+  return days;
+}
+
 export interface NewInvoice {
   recipient: unknown;
   freelancerName: unknown;
@@ -41,6 +53,7 @@ export interface NewInvoice {
   currency: unknown;
   amount: unknown;
   autoConvert: unknown;
+  dueInDays?: unknown;
 }
 
 /** Validates the input, locks the value in US dollars at today's CoinGecko rate, and saves it. */
@@ -55,6 +68,7 @@ export async function createInvoice(input: NewInvoice): Promise<string> {
   if (!description) throw new InvoiceInputError(400, 'Say what the invoice is for.');
   const currency = parseCurrency(input.currency);
   const amount = parseAmount(input.amount);
+  const dueInDays = parseDueInDays(input.dueInDays);
 
   let fxRate = '1';
   if (currency !== 'USD') {
@@ -83,6 +97,7 @@ export async function createInvoice(input: NewInvoice): Promise<string> {
     usd_micros: usdMicros.toString(),
     locked_at: new Date().toISOString(),
     auto_convert: input.autoConvert === true,
+    due_date: dueInDays ? dueDateIn(dueInDays) : null,
   });
   return row.id;
 }
