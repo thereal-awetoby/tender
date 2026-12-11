@@ -6,13 +6,15 @@ import { useRouter } from 'next/navigation';
 import AccountingSummary from './AccountingSummary';
 import DashHead from './DashHead';
 import DashTabs from './DashTabs';
-import { ArrowIcon, DownloadIcon } from './icons';
+import RowMenu from './RowMenu';
+import { ArrowIcon, DownloadIcon, FileIcon, ReceiptIcon } from './icons';
 import InvoiceHistory from './InvoiceHistory';
 import MonthlyChart from './MonthlyChart';
 import Notice, { type NoticeData } from './Notice';
 import ProfileCard from './ProfileCard';
 import TemplateList from './TemplateList';
 import { formatFiat } from '@/lib/format';
+import { incomeYears } from '@/lib/statement';
 import type { HistoryItem, PublicProfile, PublicTemplate } from '@/lib/types';
 
 const POLL_MS = 10_000;
@@ -122,15 +124,23 @@ export default function Dashboard({
         actions={
           <>
             {history.length > 0 && (
-              <a
-                href="/api/dashboard/export"
-                className="icon-btn icon-btn-lg"
-                aria-label="Export invoices as CSV"
-                data-tip="Export CSV"
-                download
-              >
-                <DownloadIcon />
-              </a>
+              <RowMenu
+                label="Downloads"
+                tip="Downloads"
+                icon={<DownloadIcon />}
+                triggerClassName="icon-btn icon-btn-lg"
+                items={[
+                  ...incomeYears(history)
+                    .slice(0, 3)
+                    .map((y) => ({
+                      label: `Income statement ${y}`,
+                      icon: <ReceiptIcon />,
+                      href: `/api/dashboard/statement?year=${y}`,
+                      download: true,
+                    })),
+                  { label: 'All invoices, CSV', icon: <FileIcon />, href: '/api/dashboard/export', download: true },
+                ]}
+              />
             )}
             <Link href="/create" className="btn btn-primary">
               New invoice

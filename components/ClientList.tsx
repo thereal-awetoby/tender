@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ChatIcon, FileIcon, FilePlusIcon } from './icons';
+import { ChatIcon, DownloadIcon, FileIcon, FilePlusIcon } from './icons';
 import { clientSummaries, daysLabel, isOverdue, reminderText, type ClientSummary } from '@/lib/accounting';
 import { formatUsdMicros, initials } from '@/lib/format';
 import type { HistoryItem } from '@/lib/types';
@@ -130,6 +130,7 @@ export default function ClientList({ items, appUrl }: { items: HistoryItem[]; ap
                         : c.paidCount > 0
                           ? 'All paid'
                           : 'Cancelled'}
+                      {c.overdueCount > 0 && <span className="client-overdue">, {`${c.overdueCount}\u00a0overdue`}</span>}
                     </p>
                   </div>
                   <div className="row-end client-actions">
@@ -155,6 +156,17 @@ export default function ClientList({ items, appUrl }: { items: HistoryItem[]; ap
                       >
                         <FileIcon />
                       </Link>
+                    )}
+                    {c.name && (
+                      <a
+                        className="icon-btn icon-btn-sm"
+                        href={`/api/dashboard/statement?client=${encodeURIComponent(c.name)}`}
+                        download
+                        aria-label={`Statement for ${name}, PDF`}
+                        data-tip="Statement"
+                      >
+                        <DownloadIcon />
+                      </a>
                     )}
                     <Link
                       className="icon-btn icon-btn-sm tip-end"

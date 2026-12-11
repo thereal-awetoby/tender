@@ -55,6 +55,7 @@ export default async function WalletPage({ searchParams }: { searchParams: { in?
       <DashTabs current="wallet" />
       <div className="wrap page-body dash-body">
         <WalletView
+          owner={wallet}
           assets={assets}
           perUsd={rates?.perUsd ?? null}
           initialCurrency={isFiat(asked) ? asked : homeCurrency(profile, invoices)}

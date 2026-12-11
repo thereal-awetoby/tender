@@ -3,18 +3,22 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import CoinGeckoCredit from './CoinGeckoCredit';
+import SendCard from './SendCard';
 import TokenAvatar from './TokenAvatar';
-import { BankIcon, ExternalIcon } from './icons';
+import { ArrowIcon, BankIcon, ExternalIcon } from './icons';
 import { FIAT_CURRENCIES, OFF_RAMPS, USDC_MINT, type FiatCurrency } from '@/lib/config';
 import { formatFiat, formatTokenAmount } from '@/lib/format';
 import type { WalletAsset } from '@/lib/types';
 
 /** The freelancer's wallet in their own currency, and where to turn USDC into bank money. */
 export default function WalletView({
+  owner,
   assets,
   perUsd,
   initialCurrency,
 }: {
+  /** The signed-in wallet. */
+  owner: string;
   /** Null when balances couldn't be read. */
   assets: WalletAsset[] | null;
   perUsd: Record<FiatCurrency, string> | null;
@@ -28,6 +32,8 @@ export default function WalletView({
   const total = (assets ?? []).reduce((sum, a) => sum + a.valueUsd, 0);
   const usdc = assets?.find((a) => a.mint === USDC_MINT) ?? null;
   const ramps = currency === 'NGN' ? OFF_RAMPS.NGN : OFF_RAMPS.OTHER;
+  const [sendMint, setSendMint] = useState<string>(usdc?.mint ?? assets?.[0]?.mint ?? USDC_MINT);
+  const [sendFocus, setSendFocus] = useState(0);
 
   return (
     <div className="app-grid">
@@ -85,6 +91,18 @@ export default function WalletView({
             </>
           )}
         </section>
+
+        {assets && assets.length > 0 && (
+          <SendCard
+            owner={owner}
+            assets={assets}
+            mint={sendMint}
+            onMint={setSendMint}
+            focusKey={sendFocus}
+            currency={currency}
+            rate={rate}
+          />
+        )}
       </div>
 
       <aside className="app-aside">
@@ -126,6 +144,19 @@ export default function WalletView({
             <li>Send it from this wallet to the address they give you.</li>
             <li>Check the payout amount before you confirm.</li>
           </ol>
+          {usdc && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-block cashout-send"
+              onClick={() => {
+                setSendMint(usdc.mint);
+                setSendFocus((n) => n + 1);
+              }}
+            >
+              Send USDC
+              <ArrowIcon />
+            </button>
+          )}
           <p className="note">Tender never holds your money. Each service sets its own rate and fees.</p>
         </section>
       </aside>

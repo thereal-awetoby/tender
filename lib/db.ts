@@ -84,6 +84,18 @@ export async function getRecentQuotes(invoiceId: string, sinceIso: string, limit
   return (data as QuoteRow[]) ?? [];
 }
 
+/** Every price lock asked for on an invoice, newest first. */
+export async function listQuotesFor(invoiceId: string, limit = 30): Promise<QuoteRow[]> {
+  const { data, error } = await db()
+    .from('payment_quotes')
+    .select('*')
+    .eq('invoice_id', invoiceId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`Could not load quotes: ${error.message}`);
+  return (data as QuoteRow[]) ?? [];
+}
+
 /**
  * Marks the invoice paid once. Returns false if it was already paid. A cancelled invoice can
  * still become paid: a transaction signed before the cancel can land after it.

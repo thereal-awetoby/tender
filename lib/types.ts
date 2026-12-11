@@ -157,6 +157,15 @@ export interface SearchToken {
   liquidityUsd: number;
 }
 
+/** One thing that happened to an invoice, for its activity list. */
+export interface ActivityEvent {
+  kind: 'created' | 'opened' | 'quoted' | 'paid' | 'cancelled';
+  /** Null when the time wasn't recorded (cancellations). */
+  at: string | null;
+  text: string;
+  href?: string | null;
+}
+
 /** One pool a token trades in, from CoinGecko's on-chain data. */
 export interface TokenPool {
   address: string;

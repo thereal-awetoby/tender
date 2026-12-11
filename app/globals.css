@@ -3694,6 +3694,193 @@ button.hold:hover:not(:disabled) {
   }
 }
 
+/* ---------- Invoice activity ---------- */
+
+.row-activity {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--fill);
+}
+.row-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.timeline {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tl {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tl + .tl::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 4px;
+  height: 14px;
+  border-left: 1px solid var(--line-strong);
+}
+.tl-dot {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 999px;
+  transform: translateY(1px);
+}
+.tl-paid .tl-dot {
+  border-color: var(--text);
+  background: var(--text);
+}
+.tl-paid .tl-text {
+  font-weight: 600;
+  color: var(--text);
+}
+.tl-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tl-link {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 6px;
+  color: var(--text-3);
+  vertical-align: -2px;
+}
+.tl-link:hover {
+  color: var(--text);
+}
+.tl-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-4);
+}
+
+@media (max-width: 560px) {
+  .tl {
+    grid-template-columns: 14px minmax(0, 1fr);
+  }
+  .tl-time {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Send ---------- */
+
+.app-main > .send {
+  margin-top: 20px;
+}
+.send-form {
+  display: grid;
+  gap: 10px;
+}
+.send-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.send-label {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.send-book {
+  gap: 6px;
+}
+.chip-pair {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--fill);
+}
+.chip-pair.on {
+  border-color: color-mix(in oklab, var(--text) 40%, transparent);
+  background: var(--fill-2);
+}
+.chip-pair .chip {
+  border: 0;
+  background: transparent;
+  padding-right: 6px;
+}
+.chip-x {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.chip-x:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+.chip-x:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.send-name {
+  max-width: 320px;
+}
+.send-form .btn-block {
+  margin-top: 8px;
+}
+.send-form .note {
+  margin-top: 2px;
+}
+.send-done {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.send-done-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+}
+.send-done-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.send-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.cashout-send {
+  margin-top: 16px;
+}
+
 /* ---------- Token page ---------- */
 
 .check-more {
@@ -3851,11 +4038,14 @@ button.hold:hover:not(:disabled) {
 }
 /* A fixed width keeps the amounts in one column whatever actions a row has. */
 .client-actions {
-  min-width: 196px;
+  min-width: 228px;
   gap: 4px;
 }
 .client-actions .badge {
   margin-right: 6px;
+}
+.client-overdue {
+  display: none;
 }
 
 .wallet-assets {
@@ -3965,8 +4155,12 @@ button.hold:hover:not(:disabled) {
     grid-column: 1;
     grid-row: 2;
   }
+  .client-row .row-amt {
+    min-width: 0;
+  }
   .client-row .row-amt .row-sub {
     display: block;
+    white-space: normal;
   }
   .client-row .row-end {
     grid-column: 2;
@@ -3975,8 +4169,12 @@ button.hold:hover:not(:disabled) {
     align-items: center;
     min-width: 0;
   }
-  .client-row .avatar {
+  .client-row .avatar,
+  .client-actions .badge {
     display: none;
+  }
+  .client-overdue {
+    display: inline;
   }
 }
 
