@@ -1,14 +1,22 @@
 import { formatFiat, formatRate, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PublicInvoice } from '@/lib/types';
 
-export default function InvoiceDetails({ invoice, isPaid }: { invoice: PublicInvoice; isPaid: boolean }) {
+const BADGE: Record<PublicInvoice['status'], string> = { pending: 'Due', paid: 'Paid', cancelled: 'Cancelled' };
+
+export default function InvoiceDetails({
+  invoice,
+  status,
+}: {
+  invoice: PublicInvoice;
+  status: PublicInvoice['status'];
+}) {
   const nonUsd = invoice.currency !== 'USD';
 
   return (
     <section className="card">
       <div className="card-head">
         <h2 className="card-title">Invoice</h2>
-        <span className={isPaid ? 'badge badge-ink' : 'badge'}>{isPaid ? 'Paid' : 'Due'}</span>
+        <span className={status === 'paid' ? 'badge badge-ink' : 'badge'}>{BADGE[status]}</span>
       </div>
       <dl className="kv">
         <div>

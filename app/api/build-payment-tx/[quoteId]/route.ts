@@ -37,7 +37,9 @@ export async function POST(req: NextRequest, { params }: { params: { quoteId: st
     const invoice = await getInvoice(quote.invoice_id);
     if (!invoice) return fail('Invoice not found.', 404);
 
-    if (invoice.status !== 'pending') return fail('This invoice is already paid.', 409);
+    if (invoice.status !== 'pending') {
+      return fail(invoice.status === 'paid' ? 'This invoice is already paid.' : 'This invoice was cancelled.', 409);
+    }
     if (quote.status !== 'open') return fail('This price lock was already used.', 409);
     if (Date.parse(quote.expires_at) <= Date.now()) {
       return fail('The 5-minute price lock expired. Get a new price on the payment page.', 410);

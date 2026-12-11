@@ -6,7 +6,8 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { VersionedTransaction } from '@solana/web3.js';
 import type { WalletPayState } from './PaymentQR';
 import PayView from './PayView';
-import type { PaidDetails, PublicInvoice, QuoteResult, StatusResult, TokenOption } from '@/lib/types';
+import type { HoldingsState } from './WalletTokens';
+import type { HoldingsResult, PaidDetails, PublicInvoice, QuoteResult, StatusResult, TokenOption } from '@/lib/types';
 
 const POLL_MS = 3000;
 const POLL_AFTER_EXPIRY_MS = 3 * 60_000;
@@ -33,8 +34,9 @@ export default function PayFlow({
   /** Shown above the checkout right after the freelancer creates the invoice. */
   share?: ReactNode;
 }) {
-  const [isPaid, setIsPaid] = useState(invoice.status === 'paid');
+  const [status, setStatus] = useState(invoice.status);
   const [paid, setPaid] = useState<PaidDetails | null>(initialPaid);
+  const isPaid = status === 'paid';
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<QuoteResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,32 +44,54 @@ export default function PayFlow({
   const [acknowledged, setAcknowledged] = useState(false);
   const [wallet, setWallet] = useState<WalletPayState>(IDLE_WALLET);
   const [now, setNow] = useState(() => Date.now());
+  const [holdings, setHoldings] = useState<HoldingsState>({ status: 'idle' });
   const latestRequest = useRef(0);
 
-  const { publicKey, sendTransaction } = useWallet();
+  const { publicKey, sendTransaction, wallets } = useWallet();
   const { connection } = useConnection();
   const { setVisible } = useWalletModal();
 
   const quote = result?.quote ?? null;
+  const owner = publicKey ? publicKey.toBase58() : null;
+  // The freelancer looking at their own invoice can't pay it from the wallet that receives it.
+  const ownWallet = owner === invoice.recipient;
 
   const checkStatus = useCallback(async () => {
     try {
       const res = await fetch(`/api/invoices/${invoice.id}/status`, { cache: 'no-store' });
       if (!res.ok) return;
       const json = (await res.json()) as StatusResult;
-      if (json.status === 'paid') {
-        setIsPaid(true);
-        setPaid(json.paid);
-      }
+      setStatus(json.status);
+      if (json.status === 'paid') setPaid(json.paid);
     } catch {
       // network blip: the next poll tries again
     }
   }, [invoice.id]);
 
-  // A payment may have landed while nobody had the page open.
+  // A payment may have landed while nobody had the page open (even one signed just before a cancel).
   useEffect(() => {
-    if (invoice.status === 'pending') void checkStatus();
+    if (invoice.status !== 'paid') void checkStatus();
   }, [invoice.status, checkStatus]);
+
+  // With a wallet connected, show which of its tokens can pay.
+  useEffect(() => {
+    if (!owner || ownWallet || status !== 'pending') {
+      setHoldings({ status: 'idle' });
+      return;
+    }
+    let alive = true;
+    setHoldings({ status: 'loading' });
+    fetch(`/api/invoices/${invoice.id}/holdings?owner=${owner}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return (await res.json()) as HoldingsResult;
+      })
+      .then((data) => alive && setHoldings({ status: 'ready', data }))
+      .catch(() => alive && setHoldings({ status: 'error' }));
+    return () => {
+      alive = false;
+    };
+  }, [owner, ownWallet, status, invoice.id]);
 
   // Countdown for the 5-minute token lock.
   useEffect(() => {
@@ -155,6 +179,7 @@ export default function PayFlow({
       tokens={tokens}
       pricesAvailable={pricesAvailable}
       isPaid={isPaid}
+      cancelled={status === 'cancelled'}
       paid={paid}
       selected={selected}
       loading={loading}
@@ -164,10 +189,14 @@ export default function PayFlow({
       acknowledged={acknowledged}
       wallet={wallet}
       walletConnected={!!publicKey}
-      share={isPaid ? null : share}
+      ownWallet={ownWallet}
+      canConnect={wallets.length > 0}
+      holdings={holdings}
+      share={status === 'pending' ? share : null}
       onSelect={requestQuote}
       onAcknowledge={setAcknowledged}
       onPayWithWallet={payWithWallet}
+      onConnect={() => setVisible(true)}
     />
   );
 }

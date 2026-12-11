@@ -82,17 +82,33 @@ export async function getRecentQuotes(invoiceId: string, sinceIso: string, limit
   return (data as QuoteRow[]) ?? [];
 }
 
-/** Marks the invoice paid once. Returns false if it was already paid. */
+/**
+ * Marks the invoice paid once. Returns false if it was already paid. A cancelled invoice can
+ * still become paid: a transaction signed before the cancel can land after it.
+ */
 export async function markPaid(invoiceId: string, quoteId: string, signature: string): Promise<boolean> {
   const at = new Date().toISOString();
   const { data, error } = await db()
     .from('invoices')
     .update({ status: 'paid', paid_at: at, paid_signature: signature, paid_quote_id: quoteId })
     .eq('id', invoiceId)
-    .eq('status', 'pending')
+    .in('status', ['pending', 'cancelled'])
     .select('id');
   if (error) throw new Error(`Could not mark invoice paid: ${error.message}`);
   await db().from('payment_quotes').update({ status: 'paid', signature }).eq('id', quoteId);
+  return (data ?? []).length > 0;
+}
+
+/** Cancels a pending invoice of this recipient. Returns false if it was no longer pending. */
+export async function cancelInvoice(invoiceId: string, recipient: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from('invoices')
+    .update({ status: 'cancelled' })
+    .eq('id', invoiceId)
+    .eq('recipient', recipient)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) throw new Error(`Could not cancel the invoice: ${error.message}`);
   return (data ?? []).length > 0;
 }
 

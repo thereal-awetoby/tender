@@ -138,6 +138,24 @@ export interface TokenOption {
   change24h: number | null;
 }
 
+/** A token in the payer's connected wallet, priced for one invoice. */
+export interface Holding {
+  mint: string;
+  symbol: string;
+  image: string | null;
+  decimals: number;
+  amountRaw: string;
+  valueUsd: number;
+  /** The balance covers this invoice (for SOL, with some left for network fees). */
+  enough: boolean;
+}
+
+export interface HoldingsResult {
+  holdings: Holding[];
+  /** The wallet has too little SOL to pay network fees. */
+  lowSol: boolean;
+}
+
 export interface TokenSummary {
   mint: string;
   symbol: string;

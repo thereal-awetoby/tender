@@ -8,13 +8,14 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 
 ## What it does
 
-- **Create an invoice** (`/create`): connect the wallet that gets paid, enter the amount in USD, NGN, EUR or GBP, and choose whether to receive USDC.
+- **Create an invoice** (`/create`): connect the wallet that gets paid (or paste its address on a device without one), enter the amount in USD, NGN, EUR or GBP, and choose whether to receive USDC.
 - **Two locks.** The invoice's value in US dollars is fixed at creation, at that moment's CoinGecko rate. When the client picks a token, the token amount is held for 5 minutes.
 - **Pay in any token** (`/pay/[id]`): SOL, USDC, USDT, JUP, BONK, WIF, JTO, PYTH, or any mint address. Pay with a connected wallet, open in a wallet app, or scan the QR code.
+- **Your tokens first**: with a wallet connected, the payment page lists what it holds, valued from CoinGecko's wallet balances, and marks which tokens cover the invoice.
 - **Token safety**, from CoinGecko on-chain data: GT Score, mint and freeze authority, honeypot flag, and top-10 holder share. A flagged honeypot can't be used.
 - **Liquidity warning**: pool depth, 24h volume and the price impact of the actual swap route. It stays on screen while the token is selected.
 - **Receive USDC**: if the freelancer turns it on, the client's token is swapped to USDC inside the payment transaction (Jupiter), and the freelancer receives the exact invoice value.
-- **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, invoice history with filters, CSV export.
+- **Dashboard** (`/dashboard`): sign in with your wallet (a free signed message, no transaction). Totals received, pending and converted to USDC, invoice history with filters, CSV export. Cancel an unpaid invoice and its link stops taking payments.
 - **Templates**: save an invoice as a template and start the next one from it.
 - **Pay Me page** (`/profile/[username]`): one link where clients pick one of your templates as a service, or enter an amount.
 - **PDF receipt** for every paid invoice.
@@ -41,6 +42,8 @@ app/
   api/invoices/route.ts             POST: create and lock an invoice
   api/invoices/[id]/quote/route.ts  POST: hold a token amount for 5 minutes
   api/invoices/[id]/status/route.ts GET: confirm the payment on-chain
+  api/invoices/[id]/holdings/route.ts GET: the payer's tokens, priced
+  api/invoices/[id]/cancel/route.ts POST: cancel an unpaid invoice
   api/invoices/[id]/receipt/route.ts GET: PDF receipt
   api/build-payment-tx/[quoteId]/route.ts  Solana Pay transaction request
   api/actions/pay/[id]/route.ts     Solana Action (Blink) for an invoice
@@ -53,6 +56,7 @@ lib/
   coingecko.ts      exchange rates, token prices, safety data
   safety.ts         safety and liquidity verdicts
   quote.ts          5-minute token quotes
+  holdings.ts       the payer's wallet, priced, and what covers the invoice
   jupiter.ts        swap instructions for USDC conversion
   solana-pay.ts     builds payment transactions, finds payments
   session.ts        wallet sign-in

@@ -31,7 +31,7 @@ export default function Dashboard({
 
   // Payments can land while nobody has the invoice open; check once when the dashboard loads.
   useEffect(() => {
-    if (!history.some((h) => h.status === 'pending')) return;
+    if (!history.some((h) => h.status !== 'paid')) return;
     fetch('/api/dashboard/refresh', { method: 'POST' })
       .then((r) => r.json())
       .then((j: { updated?: number }) => {
