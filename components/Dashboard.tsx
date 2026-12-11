@@ -125,7 +125,13 @@ export default function Dashboard({
               <WalletIcon size={16} />
               <span className="code">{shortAddress(wallet)}</span>
             </span>
-            <button type="button" className="icon-btn icon-btn-sm" aria-label="Sign out" data-tip="Sign out" onClick={signOut}>
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm"
+              aria-label="Sign out"
+              data-tip="Sign out"
+              onClick={signOut}
+            >
               <LogoutIcon />
             </button>
           </div>

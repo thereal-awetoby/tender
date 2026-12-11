@@ -211,6 +211,35 @@ export const ChevronDownIcon = ({ size }: P) => (
   </Line>
 );
 
+export const LockIcon = ({ size }: P) => (
+  <Line size={size}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+    <path d="M12 14.5v2" />
+  </Line>
+);
+
+export const ShieldIcon = ({ size }: P) => (
+  <Line size={size}>
+    <path d="M12 3.5 5 6.2v5.4c0 4.1 2.9 7.6 7 8.9 4.1-1.3 7-4.8 7-8.9V6.2z" />
+    <path d="m9 12 2.2 2.2L15.5 10" />
+  </Line>
+);
+
+export const DropIcon = ({ size }: P) => (
+  <Line size={size}>
+    <path d="M12 3.5S6 9.9 6 14a6 6 0 0 0 12 0c0-4.1-6-10.5-6-10.5z" />
+    <path d="M9.2 14.6a2.9 2.9 0 0 0 2.6 2.6" />
+  </Line>
+);
+
+export const SwapIcon = ({ size }: P) => (
+  <Line size={size}>
+    <path d="M4.5 8.5h15M16 5l3.5 3.5L16 12" />
+    <path d="M19.5 15.5h-15M8 12l-3.5 3.5L8 19" />
+  </Line>
+);
+
 export const CoinIcon = ({ size }: P) => (
   <Line size={size}>
     <circle cx="12" cy="12" r="8.5" />
