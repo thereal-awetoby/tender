@@ -9,14 +9,14 @@ export default function PaidWith({ stats }: { stats: PaidStats }) {
   return (
     <section className="section">
       <div className="wrap">
-        <div className="section-head">
+        <div className="section-head reveal">
           <p className="eyebrow">Live on Tender</p>
           <h2 className="section-title">{n === 1 ? 'Paid in one token so far.' : `Paid in ${n} different tokens.`}</h2>
           <p className="section-lede">
             Every invoice paid through Tender so far. Open a token for its chart, pools and safety checks.
           </p>
         </div>
-        <div className="stats stats-3 paid-stats">
+        <div className="stats stats-3 paid-stats reveal">
           <div className="stat">
             <div className="k">Invoices paid</div>
             <div className="v">{new Intl.NumberFormat('en-US').format(stats.invoices)}</div>
@@ -31,7 +31,7 @@ export default function PaidWith({ stats }: { stats: PaidStats }) {
           </div>
         </div>
         {n > 0 && (
-          <ul className="paid-tokens">
+          <ul className="paid-tokens reveal">
             {stats.tokens.map((t) => (
               <li key={t.mint}>
                 <Link href={`/tokens/${t.mint}`} className="paid-token">

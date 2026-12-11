@@ -120,27 +120,27 @@ export default function QrSheet({
   }, [onClose]);
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="qr-backdrop" onClick={onClose}>
       <div
-        className="sheet"
+        className="qr-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={`Scan to pay: ${title}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sheet-head">
-          <span className="sheet-k">Scan to pay</span>
+        <div className="qr-head">
+          <span className="qr-k">Scan to pay</span>
           <button ref={closeButton} type="button" className="icon-btn icon-btn-sm" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>
         </div>
         <p className="amount amount-md">{amount}</p>
-        <p className="sheet-title">{title}</p>
-        <div className="sheet-qr" ref={qrBox}>
+        <p className="qr-title">{title}</p>
+        <div className="qr-code" ref={qrBox}>
           <QRCodeSVG value={url} size={232} level="M" marginSize={0} fgColor="#0b0b0a" bgColor="#f1f0ed" />
         </div>
-        <p className="sheet-url">{url.replace(/^https?:\/\//, '')}</p>
-        <div className="sheet-actions">
+        <p className="qr-url">{url.replace(/^https?:\/\//, '')}</p>
+        <div className="qr-actions">
           <button type="button" className="btn btn-primary btn-sm" onClick={share}>
             <ShareIcon size={18} />
             Share
@@ -150,7 +150,7 @@ export default function QrSheet({
           </button>
         </div>
         {note && (
-          <p className="sheet-note" role="status">
+          <p className="qr-note" role="status">
             {note}
           </p>
         )}
