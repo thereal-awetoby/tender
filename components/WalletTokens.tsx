@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronDownIcon, WalletIcon } from './icons';
 import TokenAvatar from './TokenAvatar';
 import { formatFiat, formatTokenDisplay } from '@/lib/format';
 import { formatUnits, pow10 } from '@/lib/rate-lock';
@@ -55,8 +56,9 @@ export default function WalletTokens({
     if (!canConnect) return null;
     return (
       <div className="wallet-hint">
-        <p>See which tokens in your wallet can pay this.</p>
-        <button type="button" className="text-btn" onClick={onConnect}>
+        <p>See which of your tokens can pay this.</p>
+        <button type="button" className="text-btn with-icon" onClick={onConnect}>
+          <WalletIcon size={16} />
           Connect wallet
         </button>
       </div>
@@ -119,14 +121,15 @@ export default function WalletTokens({
         </ul>
       )}
       {holdings.length > SHOWN && (
-        <button type="button" className="text-btn hold-more" onClick={() => setShowAll((v) => !v)}>
+        <button type="button" className="text-btn with-icon hold-more" onClick={() => setShowAll((v) => !v)}>
+          <span className={showAll ? 'flip' : undefined}>
+            <ChevronDownIcon size={16} />
+          </span>
           {showAll ? 'Show fewer' : `Show ${holdings.length - SHOWN} more`}
         </button>
       )}
       {lowSol && (
-        <p className="hint-line">
-          This wallet has very little SOL. Every Solana payment needs a small amount for the network fee.
-        </p>
+        <p className="hint-line">Low on SOL: every payment needs a little for the network fee.</p>
       )}
     </div>
   );

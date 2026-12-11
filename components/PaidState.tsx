@@ -1,4 +1,4 @@
-import { ArrowIcon } from './icons';
+import { DownloadIcon, ExternalIcon } from './icons';
 import { formatFiat, formatTokenDisplay, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PaidDetails, PublicInvoice } from '@/lib/types';
 
@@ -46,11 +46,12 @@ export default function PaidState({ paid, invoice }: { paid: PaidDetails | null;
           </dl>
           <div className="paid-actions">
             <a href={`/api/invoices/${invoice.id}/receipt`} className="btn btn-primary" download>
-              Download receipt
+              <DownloadIcon />
+              Receipt
             </a>
             <a href={solscan} target="_blank" rel="noreferrer" className="btn btn-ghost">
-              View on Solscan
-              <ArrowIcon />
+              <ExternalIcon />
+              Solscan
             </a>
           </div>
         </>

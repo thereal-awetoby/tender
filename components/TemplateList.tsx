@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CheckIcon, CloseIcon, FilePlusIcon, TrashIcon } from './icons';
 import { formatFiat } from '@/lib/format';
 import type { PublicTemplate } from '@/lib/types';
 
 export default function TemplateList({ templates }: { templates: PublicTemplate[] }) {
   const router = useRouter();
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
   async function remove(id: string) {
@@ -15,6 +17,7 @@ export default function TemplateList({ templates }: { templates: PublicTemplate[
     await fetch(`/api/templates/${id}`, { method: 'DELETE' }).catch(() => undefined);
     router.refresh();
     setRemoving(null);
+    setConfirming(null);
   }
 
   return (
@@ -24,10 +27,7 @@ export default function TemplateList({ templates }: { templates: PublicTemplate[
         {templates.length > 0 && <span className="count">{templates.length}</span>}
       </div>
       {templates.length === 0 ? (
-        <p className="note flush">
-          Turn on &ldquo;Save as a template&rdquo; when you create an invoice. Templates speed up the next one and show
-          as services on your Pay Me page.
-        </p>
+        <p className="note flush">Save an invoice as a template and it shows here and on your Pay Me page.</p>
       ) : (
         <ul className="rows rows-compact">
           {templates.map((t) => (
@@ -39,20 +39,51 @@ export default function TemplateList({ templates }: { templates: PublicTemplate[
                   {t.autoConvert ? ' · USDC' : ''}
                 </p>
               </div>
-              <div className="row-end">
-                <Link href={`/create?template=${t.id}`} className="btn btn-ghost btn-sm">
-                  Use
-                </Link>
-                <button
-                  type="button"
-                  className="text-btn"
-                  onClick={() => remove(t.id)}
-                  disabled={removing === t.id}
-                  aria-label={`Delete template: ${t.description}`}
-                >
-                  {removing === t.id ? 'Deleting' : 'Delete'}
-                </button>
-              </div>
+              {confirming === t.id ? (
+                <div className="row-end">
+                  <span className="confirm-text">Delete?</span>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm"
+                    onClick={() => remove(t.id)}
+                    disabled={removing === t.id}
+                    aria-label={`Delete template: ${t.description}`}
+                    data-tip="Delete"
+                  >
+                    {removing === t.id ? <span className="spinner" /> : <CheckIcon />}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm tip-end"
+                    onClick={() => setConfirming(null)}
+                    disabled={removing === t.id}
+                    aria-label="Keep it"
+                    data-tip="Keep"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+              ) : (
+                <div className="row-end">
+                  <Link
+                    href={`/create?template=${t.id}`}
+                    className="icon-btn icon-btn-sm"
+                    aria-label={`New invoice from ${t.description}`}
+                    data-tip="New invoice"
+                  >
+                    <FilePlusIcon />
+                  </Link>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm tip-end"
+                    onClick={() => setConfirming(t.id)}
+                    aria-label={`Delete template: ${t.description}`}
+                    data-tip="Delete"
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

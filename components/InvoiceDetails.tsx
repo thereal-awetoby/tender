@@ -1,3 +1,4 @@
+import { DownloadIcon } from './icons';
 import { formatDate, formatFiat, formatRate, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PublicInvoice } from '@/lib/types';
 
@@ -19,7 +20,20 @@ export default function InvoiceDetails({
     <section className="card">
       <div className="card-head">
         <h2 className="card-title">Invoice</h2>
-        <span className={badgeClass}>{overdue ? 'Overdue' : BADGE[status]}</span>
+        <div className="head-end">
+          {status !== 'cancelled' && (
+            <a
+              className="icon-btn icon-btn-sm"
+              href={`/api/invoices/${invoice.id}/pdf`}
+              download
+              aria-label="Download the invoice as a PDF"
+              data-tip="Download PDF"
+            >
+              <DownloadIcon />
+            </a>
+          )}
+          <span className={badgeClass}>{overdue ? 'Overdue' : BADGE[status]}</span>
+        </div>
       </div>
       <dl className="kv">
         <div>
@@ -63,14 +77,6 @@ export default function InvoiceDetails({
           <dd className="code">{shortAddress(invoice.recipient)}</dd>
         </div>
       </dl>
-      <p className="note">The value was fixed when this invoice was created. It doesn&apos;t move with the market.</p>
-      {status !== 'cancelled' && (
-        <div className="card-foot details-foot">
-          <a className="text-btn" href={`/api/invoices/${invoice.id}/pdf`} download>
-            Download invoice (PDF)
-          </a>
-        </div>
-      )}
     </section>
   );
 }

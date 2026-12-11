@@ -1,3 +1,5 @@
+import { CheckIcon, CoinIcon, QrIcon } from './icons';
+
 /** For clients new to paying on Solana: what happens, in three steps. */
 export default function HowToPay() {
   return (
@@ -5,15 +7,21 @@ export default function HowToPay() {
       <div className="card-head">
         <h2 className="card-title">How to pay</h2>
       </div>
-      <ol className="howto-list">
-        <li>Pick a token you hold. Tender checks it and holds the amount for 5 minutes.</li>
+      <ul className="howto-list">
         <li>
-          On a phone, tap Open in wallet app. On a computer, scan the code with your phone, or pay with a browser
-          wallet.
+          <CoinIcon />
+          <span>Pick a token you hold. Its amount is held for 5 minutes.</span>
         </li>
-        <li>Approve the payment in your wallet. This page updates as soon as it lands on Solana.</li>
-      </ol>
-      <p className="note">No wallet yet? Phantom and Solflare both work. Keep a little SOL in it for the network fee.</p>
+        <li>
+          <QrIcon />
+          <span>Open it in your wallet app, or scan the code.</span>
+        </li>
+        <li>
+          <CheckIcon />
+          <span>Approve. This page updates when it lands.</span>
+        </li>
+      </ul>
+      <p className="note">New to Solana? Phantom and Solflare both work.</p>
     </section>
   );
 }
