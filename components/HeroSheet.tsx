@@ -18,7 +18,7 @@ export default function HeroSheet({ tokens }: { tokens: TokenOption[] }) {
     <div className="sheet hero-sheet" aria-hidden="true">
       <div className="sheet-top">
         <span className="sheet-k">Invoice · 7HK2QXV9MP</span>
-        <span className="badge">Due</span>
+        <span className="status status-due">Due</span>
       </div>
       <div className="preview-head">
         <p className="sheet-from">Ada Okafor Studio</p>

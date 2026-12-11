@@ -6,14 +6,15 @@ import { VersionedTransaction } from '@solana/web3.js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckIcon, CloseIcon, ExternalIcon } from './icons';
-import { SOL_MINT, type FiatCurrency } from '@/lib/config';
+import { SOL_MINT, USDC_MINT, type FiatCurrency } from '@/lib/config';
 import { formatFiat, formatTokenAmount, shortAddress } from '@/lib/format';
 import { formatUnits, parseUnits } from '@/lib/rate-lock';
 import type { WalletAsset } from '@/lib/types';
 
 const BOOK_KEY = 'tender.addresses';
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const SOL_KEEP = BigInt(2_000_000); // matches the server: 0.002 SOL stays for fees
+// Match the server: SOL kept back for fees (and a USDC account's rent when converting).
+const SOL_KEEP = { send: BigInt(2_000_000), convert: BigInt(7_000_000) };
 
 interface Saved {
   label: string;
@@ -53,16 +54,20 @@ function toRaw(text: string, decimals: number): bigint | null {
 }
 
 type Phase = 'idle' | 'preparing' | 'signing' | 'confirming' | 'sent';
+export type MoveMode = 'send' | 'convert';
 
 /**
- * Sends SOL or a token from the signed-in wallet: to an exchange, an off-ramp, or anyone.
- * The server builds and test-runs the transfer; the wallet app signs it.
+ * Moves money out of the signed-in wallet: sends SOL or a token to an exchange, an off-ramp or
+ * anyone, or converts a token to USDC through Jupiter. The server builds and test-runs the
+ * transaction; the wallet app signs it.
  */
 export default function SendCard({
   owner,
   assets,
   mint,
   onMint,
+  mode,
+  onMode,
   focusKey,
   currency,
   rate,
@@ -71,6 +76,8 @@ export default function SendCard({
   assets: WalletAsset[];
   mint: string;
   onMint: (mint: string) => void;
+  mode: MoveMode;
+  onMode: (mode: MoveMode) => void;
   /** Changes when another card asks to start a transfer here. */
   focusKey: number;
   currency: FiatCurrency;
@@ -98,18 +105,31 @@ export default function SendCard({
     amountInput.current?.focus({ preventScroll: true });
   }, [focusKey]);
 
-  const asset = assets.find((a) => a.mint === mint) ?? assets[0];
-  if (!asset) return null;
+  const convert = mode === 'convert';
+  const choices = convert ? assets.filter((a) => a.mint !== USDC_MINT) : assets;
+  const usdcPrice = Number(assets.find((a) => a.mint === USDC_MINT)?.priceUsd ?? 1) || 1;
+  const asset = choices.find((a) => a.mint === mint) ?? choices[0];
+
+  if (!asset) {
+    return (
+      <section className="card send" id="send" ref={card}>
+        <MoveHead mode={mode} onMode={onMode} />
+        <p className="hint-line">Everything in this wallet is already USDC.</p>
+      </section>
+    );
+  }
 
   const balance = BigInt(asset.amountRaw);
-  const max = asset.mint === SOL_MINT ? (balance > SOL_KEEP ? balance - SOL_KEEP : BigInt(0)) : balance;
+  const keep = SOL_KEEP[mode];
+  const max = asset.mint === SOL_MINT ? (balance > keep ? balance - keep : BigInt(0)) : balance;
   const raw = toRaw(amount, asset.decimals);
   const toKey = to.trim();
-  const toOk = ADDRESS.test(toKey) && toKey !== owner;
+  const toOk = convert || (ADDRESS.test(toKey) && toKey !== owner);
   const saved = book.find((b) => b.address === toKey);
   const tooMuch = raw != null && raw > max;
   const busy = phase === 'preparing' || phase === 'signing' || phase === 'confirming';
-  const worth = raw != null ? (Number(formatUnits(raw, asset.decimals)) * Number(asset.priceUsd) * rate) : null;
+  const usd = raw != null ? Number(formatUnits(raw, asset.decimals)) * Number(asset.priceUsd) : null;
+  const worth = usd != null ? usd * rate : null;
 
   function pickMint(next: string) {
     onMint(next);
@@ -133,20 +153,33 @@ export default function SendCard({
 
     setPhase('preparing');
     try {
-      const res = await fetch('/api/wallet/send', {
+      const amountText = formatUnits(raw, asset.decimals);
+      const res = await fetch(convert ? '/api/wallet/convert' : '/api/wallet/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mint: asset.mint, amount: formatUnits(raw, asset.decimals), to: toKey, symbol: asset.symbol }),
+        body: JSON.stringify(
+          convert
+            ? { mint: asset.mint, amount: amountText, symbol: asset.symbol }
+            : { mint: asset.mint, amount: amountText, to: toKey, symbol: asset.symbol },
+        ),
       });
-      const plan = (await res.json()) as { transaction?: string; lastValidBlockHeight?: number; error?: string };
-      if (!res.ok || !plan.transaction) throw new Error(plan.error || 'Could not prepare the transfer.');
+      const plan = (await res.json()) as {
+        transaction?: string;
+        lastValidBlockHeight?: number;
+        outRaw?: string;
+        error?: string;
+      };
+      if (!res.ok || !plan.transaction) throw new Error(plan.error || 'Could not prepare the transaction.');
 
       const tx = VersionedTransaction.deserialize(base64ToBytes(plan.transaction));
       setPhase('signing');
       const signature = await sendTransaction(tx, connection);
-      const text = `${formatTokenAmount(raw, asset.decimals, 'down')} ${asset.symbol} to ${saved?.label ?? shortAddress(toKey)}`;
+      const moved = `${formatTokenAmount(raw, asset.decimals, 'down')} ${asset.symbol}`;
+      const text = convert
+        ? `${moved} to about ${formatTokenAmount(plan.outRaw ?? '0', 6, 'down')} USDC`
+        : `${moved} to ${saved?.label ?? shortAddress(toKey)}`;
 
-      if (label.trim() && !saved) {
+      if (!convert && label.trim() && !saved) {
         const next = [{ label: label.trim().slice(0, 24), address: toKey }, ...book.filter((b) => b.address !== toKey)];
         setBook(next);
         writeBook(next);
@@ -159,7 +192,7 @@ export default function SendCard({
           { signature, blockhash: tx.message.recentBlockhash, lastValidBlockHeight: plan.lastValidBlockHeight ?? 0 },
           'confirmed',
         );
-        if (result.value.err) throw new Error('The transfer failed on the network. Nothing was sent.');
+        if (result.value.err) throw new Error('It failed on the network. Nothing moved.');
         confirmed = true;
       } catch (err) {
         if (err instanceof Error && /failed on the network/.test(err.message)) throw err;
@@ -172,8 +205,8 @@ export default function SendCard({
       setLabel('');
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'The transfer was not sent.';
-      setError(/reject|cancel|declin/i.test(message) ? 'You cancelled the transfer in your wallet.' : message);
+      const message = err instanceof Error ? err.message : 'Nothing was sent.';
+      setError(/reject|cancel|declin/i.test(message) ? 'You cancelled it in your wallet.' : message);
       setPhase('idle');
     }
   }
@@ -186,10 +219,7 @@ export default function SendCard({
 
   return (
     <section className="card send" id="send" ref={card}>
-      <div className="card-head">
-        <h2 className="card-title">Send</h2>
-        <span className="count">From this wallet</span>
-      </div>
+      <MoveHead mode={mode} onMode={(m) => { onMode(m); setError(null); setAmount(''); }} disabled={busy} />
 
       {phase === 'sent' && sent ? (
         <div className="send-done" role="status">
@@ -197,7 +227,7 @@ export default function SendCard({
             <CheckIcon />
           </span>
           <p className="send-done-text">
-            {sent.confirmed ? 'Sent' : 'Submitted'} {sent.text}.
+            {sent.confirmed ? (convert ? 'Converted' : 'Sent') : 'Submitted'} {sent.text}.
           </p>
           <div className="send-done-actions">
             <a className="text-btn with-icon" href={`https://solscan.io/tx/${sent.signature}`} target="_blank" rel="noreferrer">
@@ -205,7 +235,7 @@ export default function SendCard({
               Solscan
             </a>
             <button type="button" className="text-btn" onClick={() => setPhase('idle')}>
-              Send more
+              {convert ? 'Convert more' : 'Send more'}
             </button>
           </div>
         </div>
@@ -228,10 +258,10 @@ export default function SendCard({
               className="select calc-unit"
               value={asset.mint}
               onChange={(e) => pickMint(e.target.value)}
-              aria-label="Token to send"
+              aria-label={convert ? 'Token to convert' : 'Token to send'}
               disabled={busy}
             >
-              {assets.map((a) => (
+              {choices.map((a) => (
                 <option key={a.mint} value={a.mint}>
                   {a.symbol}
                 </option>
@@ -240,8 +270,14 @@ export default function SendCard({
           </div>
           <div className="send-meta">
             <span>
-              {formatTokenAmount(balance, asset.decimals, 'down')} {asset.symbol} here
-              {worth != null && worth > 0 && <> · about {formatFiat(worth, currency)}</>}
+              {convert && usd != null && usd > 0 ? (
+                <>About {(usd / usdcPrice).toFixed(2)} USDC at CoinGecko prices</>
+              ) : (
+                <>
+                  {formatTokenAmount(balance, asset.decimals, 'down')} {asset.symbol} here
+                  {worth != null && worth > 0 && <> · about {formatFiat(worth, currency)}</>}
+                </>
+              )}
             </span>
             <button
               type="button"
@@ -258,11 +294,13 @@ export default function SendCard({
           {tooMuch && (
             <p className="form-error">
               {asset.mint === SOL_MINT
-                ? `You can send up to ${formatUnits(max, 9)} SOL. The rest pays network fees.`
+                ? `You can ${convert ? 'convert' : 'send'} up to ${formatUnits(max, 9)} SOL. The rest pays network fees.`
                 : `This wallet holds ${formatTokenAmount(balance, asset.decimals, 'down')} ${asset.symbol}.`}
             </p>
           )}
 
+          {!convert && (
+            <>
           <label className="send-label" htmlFor="send-to">
             To
           </label>
@@ -312,6 +350,8 @@ export default function SendCard({
             />
           )}
 
+            </>
+          )}
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -325,12 +365,40 @@ export default function SendCard({
                 : phase === 'confirming'
                   ? 'Sending…'
                   : raw != null
-                    ? `Send ${formatTokenAmount(raw, asset.decimals, 'down')} ${asset.symbol}`
-                    : 'Send'}
+                    ? `${convert ? 'Convert' : 'Send'} ${formatTokenAmount(raw, asset.decimals, 'down')} ${asset.symbol}`
+                    : convert
+                      ? 'Convert to USDC'
+                      : 'Send'}
           </button>
-          <p className="note">Check the address before you send. Transfers on Solana can&apos;t be reversed.</p>
+          <p className="note">
+            {convert
+              ? 'Swapped through Jupiter in one transaction. The USDC lands in this wallet.'
+              : "Check the address before you send. Transfers on Solana can't be reversed."}
+          </p>
         </form>
       )}
     </section>
+  );
+}
+
+function MoveHead({ mode, onMode, disabled = false }: { mode: MoveMode; onMode: (m: MoveMode) => void; disabled?: boolean }) {
+  return (
+    <div className="card-head">
+      <h2 className="card-title">{mode === 'convert' ? 'Convert to USDC' : 'Send'}</h2>
+      <div className="seg seg-sm" role="group" aria-label="What to do">
+        {(['send', 'convert'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={m === mode ? 'on' : undefined}
+            aria-pressed={m === mode}
+            disabled={disabled}
+            onClick={() => onMode(m)}
+          >
+            {m === 'send' ? 'Send' : 'Convert'}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

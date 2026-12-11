@@ -1,4 +1,4 @@
-import { VERDICT_BADGE } from './TokenSafetyBadge';
+import { VERDICT_STATUS } from './TokenSafetyBadge';
 import { formatCompactUsd, formatPercent } from '@/lib/format';
 import type { LiquidityReport } from '@/lib/types';
 
@@ -14,7 +14,7 @@ export default function LiquidityWarning({ report }: { report: LiquidityReport }
           <p className="check-title">Liquidity</p>
           <p className="check-src">Jupiter route, CoinGecko pools</p>
         </div>
-        <span className={VERDICT_BADGE[report.level]}>{report.title}</span>
+        <span className={VERDICT_STATUS[report.level]}>{report.title}</span>
       </div>
 
       <p className="check-summary">{report.detail}</p>

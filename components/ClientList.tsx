@@ -119,7 +119,15 @@ export default function ClientList({ items, appUrl }: { items: HistoryItem[]; ap
                     </span>
                     <div className="client-text">
                       <p className="row-title">{name}</p>
-                      <p className="row-sub">{sub}</p>
+                      <p className="row-sub">
+                        {c.overdueCount > 0 && (
+                          <>
+                            <span className="status status-overdue">{c.overdueCount} overdue</span>
+                            {' · '}
+                          </>
+                        )}
+                        {sub}
+                      </p>
                     </div>
                   </div>
                   <div className="row-amt">
@@ -130,11 +138,9 @@ export default function ClientList({ items, appUrl }: { items: HistoryItem[]; ap
                         : c.paidCount > 0
                           ? 'All paid'
                           : 'Cancelled'}
-                      {c.overdueCount > 0 && <span className="client-overdue">, {`${c.overdueCount}\u00a0overdue`}</span>}
                     </p>
                   </div>
                   <div className="row-end client-actions">
-                    {c.overdueCount > 0 && <span className="badge badge-strong">{c.overdueCount} overdue</span>}
                     {remind && (
                       <a
                         className="icon-btn icon-btn-sm"

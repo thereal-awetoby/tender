@@ -13,9 +13,11 @@ import {
   EyeIcon,
   FileIcon,
   LinkIcon,
+  QrIcon,
   ReceiptIcon,
 } from './icons';
 import ActivityList from './ActivityList';
+import QrSheet from './QrSheet';
 import type { NoticeData } from './Notice';
 import RowMenu, { type MenuItem } from './RowMenu';
 import { filterHistory, isOverdue, reminderText, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
@@ -24,7 +26,6 @@ import type { ActivityEvent, HistoryItem } from '@/lib/types';
 
 const PAGE = 20;
 
-const BADGE: Record<HistoryItem['status'], string> = { pending: 'Due', paid: 'Paid', cancelled: 'Cancelled' };
 
 const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -45,16 +46,13 @@ function day(value: string): string {
 }
 
 /** "Northwind Ltd · Due 18 Dec" */
-function rowNote(item: HistoryItem, overdue: boolean): string {
-  const parts = [item.clientName ?? 'No client named'];
-  if (item.status === 'paid') {
-    parts.push(`Paid ${day(item.paidAt ?? item.createdAt)}`);
-  } else if (item.status === 'pending' && item.dueDate) {
-    parts.push(`${overdue ? 'Was due' : 'Due'} ${day(item.dueDate)}`);
-  } else {
-    parts.push(`Sent ${day(item.createdAt)}`);
-  }
-  return parts.join(' · ');
+/** The row's status in words, with the class that sets its dot. */
+function rowStatus(item: HistoryItem, overdue: boolean): { text: string; kind: string } {
+  if (item.status === 'paid') return { text: `Paid ${day(item.paidAt ?? item.createdAt)}`, kind: 'paid' };
+  if (item.status === 'cancelled') return { text: 'Cancelled', kind: 'cancelled' };
+  if (overdue && item.dueDate) return { text: `Overdue since ${day(item.dueDate)}`, kind: 'overdue' };
+  if (item.dueDate) return { text: `Due ${day(item.dueDate)}`, kind: 'due' };
+  return { text: `Sent ${day(item.createdAt)}`, kind: 'due' };
 }
 
 export default function InvoiceHistory({
@@ -80,6 +78,7 @@ export default function InvoiceHistory({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const busy = cancelling || refreshing;
+  const [qrFor, setQrFor] = useState<HistoryItem | null>(null);
   const [activityOpen, setActivityOpen] = useState<string | null>(null);
   const [activity, setActivity] = useState<Record<string, ActivityEvent[] | 'loading' | 'error'>>({});
 
@@ -130,6 +129,9 @@ export default function InvoiceHistory({
     }
     if (item.status !== 'cancelled') {
       list.push({ label: 'Invoice PDF', icon: <FileIcon />, href: `/api/invoices/${item.id}/pdf`, download: true });
+    }
+    if (item.status === 'pending') {
+      list.push({ label: 'Show QR code', icon: <QrIcon />, onSelect: () => setQrFor(item) });
     }
     list.push(
       { label: 'Activity', icon: <ClockIcon />, onSelect: () => void showActivity(item.id) },
@@ -233,7 +235,7 @@ export default function InvoiceHistory({
         <ul className="rows">
           {list.slice(0, shown).map((item) => {
             const overdue = isOverdue(item);
-            const badge = item.status === 'paid' ? 'badge badge-ink' : overdue ? 'badge badge-strong' : 'badge';
+            const status = rowStatus(item, overdue);
             return (
               <li key={item.id} className={item.status === 'cancelled' ? 'row is-cancelled' : 'row'}>
                 <div className="row-main">
@@ -241,7 +243,7 @@ export default function InvoiceHistory({
                     {item.description}
                   </Link>
                   <p className="row-sub">
-                    {rowNote(item, overdue)}
+                    <span className={`status status-${status.kind}`}>{status.text}</span>
                     {item.status === 'pending' && item.viewedAt && (
                       // The no-break space keeps the icon on the same line as the date.
                       <span className="opened" title="Opened by your client">
@@ -250,6 +252,8 @@ export default function InvoiceHistory({
                         <span className="sr-only">, opened by your client</span>
                       </span>
                     )}
+                    {' · '}
+                    {item.clientName ?? 'No client named'}
                   </p>
                 </div>
                 <div className="row-amt">
@@ -257,7 +261,6 @@ export default function InvoiceHistory({
                   {item.currency !== 'USD' && <p className="row-sub mono">{formatUsdMicros(item.usdMicros)}</p>}
                 </div>
                 <div className="row-end">
-                  <span className={badge}>{overdue ? 'Overdue' : BADGE[item.status]}</span>
                   <RowMenu items={menu(item, overdue)} label={`Actions for ${item.description}`} />
                 </div>
                 {activityOpen === item.id && (
@@ -318,6 +321,14 @@ export default function InvoiceHistory({
         <button type="button" className="btn btn-ghost btn-sm btn-block more" onClick={() => setShown((n) => n + PAGE)}>
           Show more
         </button>
+      )}
+      {qrFor && (
+        <QrSheet
+          url={`${appUrl}/pay/${qrFor.id}`}
+          amount={formatFiat(qrFor.fiatAmount, qrFor.currency)}
+          title={qrFor.description}
+          onClose={() => setQrFor(null)}
+        />
       )}
     </section>
   );

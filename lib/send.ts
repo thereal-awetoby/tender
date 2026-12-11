@@ -53,7 +53,7 @@ export function amountToRaw(text: string, decimals: number): bigint | null {
   return raw > BigInt(0) ? raw : null;
 }
 
-function explain(err: TransactionError, logs: string[], symbol: string, createsAccount: boolean): string {
+export function explain(err: TransactionError, logs: string[], symbol: string, createsAccount: boolean): string {
   const text = `${JSON.stringify(err)} ${logs.join(' ')}`;
   const rent = createsAccount ? ' A first transfer to this address also needs about 0.0021 SOL for its token account.' : '';
   if (/InsufficientFundsForFee|AccountNotFound|insufficient lamports|InsufficientFundsForRent/i.test(text)) {
@@ -61,6 +61,7 @@ function explain(err: TransactionError, logs: string[], symbol: string, createsA
   }
   if (/insufficient funds|custom program error: 0x1\b/i.test(text)) return `Not enough ${symbol} in this wallet.`;
   if (/frozen|0x11\b/i.test(text)) return `This ${symbol} account is frozen by the token's issuer.`;
+  if (/SlippageToleranceExceeded|0x1771\b/i.test(text)) return 'The price moved during the test run. Try again.';
   return 'A test run of this transfer failed. Check the amount and the address.';
 }
 
