@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowIcon } from './icons';
+import { CheckIcon, CopyIcon, DownloadIcon, EditIcon, ExternalIcon, QrIcon } from './icons';
 import { FIAT_CURRENCIES, type FiatCurrency } from '@/lib/config';
 import type { PublicProfile } from '@/lib/types';
 
@@ -104,33 +104,49 @@ export default function ProfileCard({
       <section className="card">
         <div className="card-head">
           <h2 className="card-title">Your Pay Me page</h2>
-          <button type="button" className="text-btn" onClick={() => setEditing(true)}>
-            Edit
-          </button>
+          <div className="head-end tight">
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="icon-btn icon-btn-sm"
+              aria-label="Open your Pay Me page"
+              data-tip="Open"
+            >
+              <ExternalIcon />
+            </a>
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm"
+              aria-label="QR code"
+              aria-expanded={showQr}
+              data-tip="QR code"
+              onClick={() => setShowQr((v) => !v)}
+            >
+              <QrIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm tip-end"
+              aria-label="Edit your Pay Me page"
+              data-tip="Edit"
+              onClick={() => setEditing(true)}
+            >
+              <EditIcon />
+            </button>
+          </div>
         </div>
-        <p className="note flush">
-          Clients pick one of your templates or enter an amount, then pay with any token.
-        </p>
-        <div className="share-row">
-          <span className="share-url">
-            <span>{url.replace(/^https?:\/\//, '')}</span>
-          </span>
-          <button type="button" className="btn btn-primary btn-sm" onClick={copy}>
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-        <div className="profile-actions">
-          <a href={url} className="btn btn-ghost btn-sm">
-            Open page
-            <ArrowIcon />
-          </a>
+        <p className="note flush">One link where clients pick a service or enter an amount.</p>
+        <div className="copy-field">
+          <span className="copy-text">{url.replace(/^https?:\/\//, '')}</span>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
-            aria-expanded={showQr}
-            onClick={() => setShowQr((v) => !v)}
+            className={copied ? 'icon-btn icon-btn-quiet tip-end is-done' : 'icon-btn icon-btn-quiet tip-end'}
+            aria-label="Copy link"
+            data-tip={copied ? 'Copied' : 'Copy link'}
+            onClick={copy}
           >
-            {showQr ? 'Hide QR code' : 'QR code'}
+            {copied ? <CheckIcon /> : <CopyIcon />}
           </button>
         </div>
         {showQr && (
@@ -138,8 +154,9 @@ export default function ProfileCard({
             <div className="qr-tile" ref={qrRef}>
               <QRCodeSVG value={url} size={176} level="M" marginSize={0} fgColor="#0b0b0a" bgColor="#f1f0ed" />
             </div>
-            <p className="hint-line">Print it or keep it on your phone. Scanning it opens your Pay Me page.</p>
-            <button type="button" className="text-btn" onClick={downloadQr}>
+            <p className="hint-line">Scanning it opens your Pay Me page.</p>
+            <button type="button" className="chip" onClick={downloadQr}>
+              <DownloadIcon size={16} />
               Download PNG
             </button>
           </div>

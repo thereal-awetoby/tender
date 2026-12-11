@@ -145,7 +145,7 @@ export default function CreateInvoiceForm({
       <label className="switch-row">
         <span>
           <span className="t">Save as a template</span>
-          <span className="d">Reuse this description and amount next time. It also appears on your Pay Me page.</span>
+          <span className="d">Reuse it next time. It also shows on your Pay Me page.</span>
         </span>
         <span className="switch">
           <input type="checkbox" role="switch" checked={saveTemplate} onChange={(e) => setSaveTemplate(e.target.checked)} />

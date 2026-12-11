@@ -38,13 +38,12 @@ export default function RateLockBanner({
         <span style={{ width: `${pct}%` }} />
       </div>
       <p>
-        Invoice value locked at {formatUsdMicros(invoice.usdMicros)} on {formatUtc(invoice.lockedAt)}. This{' '}
-        {quote.symbol} amount is held for 5 minutes.
+        Invoice value locked at {formatUsdMicros(invoice.usdMicros)} · {formatUtc(invoice.lockedAt)}
       </p>
       {converts && (
         <p>
           {invoice.freelancerName} receives {formatTokenDisplay(quote.receiveRaw, quote.receiveDecimals, 'USDC')} USDC.
-          Anything left over from the swap stays in your wallet as USDC.
+          Any swap surplus stays with you.
         </p>
       )}
     </div>

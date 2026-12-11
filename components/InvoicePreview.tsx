@@ -53,7 +53,6 @@ export default function InvoicePreview({
           <dd>{autoConvert ? 'USDC' : 'The token your client picks'}</dd>
         </div>
       </dl>
-      <p className="note">Your client picks a token and pays from any Solana wallet. The value above never changes.</p>
     </div>
   );
 }

@@ -87,8 +87,8 @@ export default function InvoiceFormView({
   if (usdMicros != null && rate) {
     hint =
       currency === 'USD'
-        ? `Locks at ${formatFiat(values.amount, 'USD')} when you create the invoice.`
-        : `Locks at ${formatUsdMicros(usdMicros)} (${formatRate(rate, currency)}) when you create the invoice.`;
+        ? `Locks at ${formatFiat(values.amount, 'USD')}`
+        : `Locks at ${formatUsdMicros(usdMicros)} · ${formatRate(rate, currency)}`;
   }
 
   return (
@@ -218,20 +218,13 @@ export default function InvoiceFormView({
                 </button>
               ))}
             </div>
-            <p className="hint">
-              {values.dueInDays > 0
-                ? `Due by ${formatDate(dueDateIn(values.dueInDays))}. After that it shows as overdue.`
-                : 'Due as soon as your client opens it.'}
-            </p>
+            {values.dueInDays > 0 && <p className="hint">Due {formatDate(dueDateIn(values.dueInDays))}</p>}
           </div>
 
           <label className="switch-row">
             <span>
               <span className="t">Receive USDC</span>
-              <span className="d">
-                Whatever token your client pays with is swapped to USDC inside the payment, so you get the exact
-                invoice value.
-              </span>
+              <span className="d">Any token your client pays with becomes USDC in the same payment.</span>
             </span>
             <span className="switch">
               <input

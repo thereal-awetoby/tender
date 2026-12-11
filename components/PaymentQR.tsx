@@ -61,7 +61,7 @@ export default function PaymentQR({
         </div>
         <div>
           <p className="t">Or scan with your phone</p>
-          <p className="d">Phantom, Solflare or any Solana Pay wallet. The code works while the price is held.</p>
+          <p className="d">Any Solana Pay wallet. It works while the price is held.</p>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BoltIcon, ChatIcon, CheckIcon, CopyIcon, MailIcon, ShareIcon } from './icons';
 import { APP_URL } from '@/lib/config';
 
 export default function ShareCard({
@@ -44,29 +45,36 @@ export default function ShareCard({
     <section className="card share">
       <p className="card-title">Invoice created</p>
       <p className="muted small">Send this link to your client. It opens on any phone.</p>
-      <div className="share-row">
-        <span className="share-url">
-          <span>{url.replace(/^https?:\/\//, '')}</span>
-        </span>
-        <button type="button" className="btn btn-primary" onClick={copy}>
-          {copied ? 'Copied' : 'Copy link'}
+      <div className="copy-field">
+        <span className="copy-text">{url.replace(/^https?:\/\//, '')}</span>
+        <button
+          type="button"
+          className={copied ? 'icon-btn icon-btn-quiet tip-end is-done' : 'icon-btn icon-btn-quiet tip-end'}
+          aria-label="Copy link"
+          data-tip={copied ? 'Copied' : 'Copy link'}
+          onClick={copy}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
         </button>
       </div>
-      <button type="button" className="btn btn-ghost btn-block mobile-only" onClick={share}>
-        Share link
-      </button>
-      <p className="share-blink">
-        Send it on{' '}
-        <a href={whatsapp} target="_blank" rel="noreferrer">
+      <div className="chips">
+        <a className="chip" href={whatsapp} target="_blank" rel="noreferrer">
+          <ChatIcon size={16} />
           WhatsApp
-        </a>{' '}
-        or by{' '}
-        <a href={email}>email</a>. Posting on X? Share it as a{' '}
-        <a href={blink} target="_blank" rel="noreferrer">
+        </a>
+        <a className="chip" href={email}>
+          <MailIcon size={16} />
+          Email
+        </a>
+        <a className="chip" href={blink} target="_blank" rel="noreferrer" title="Your client can pay from a post on X">
+          <BoltIcon size={16} />
           Blink
-        </a>{' '}
-        and your client can pay right from the post.
-      </p>
+        </a>
+        <button type="button" className="chip mobile-only" onClick={share}>
+          <ShareIcon size={16} />
+          Share
+        </button>
+      </div>
     </section>
   );
 }

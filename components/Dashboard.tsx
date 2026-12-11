@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AccountingSummary from './AccountingSummary';
-import { ArrowIcon } from './icons';
+import { ArrowIcon, DownloadIcon, LogoutIcon, WalletIcon } from './icons';
 import InvoiceHistory from './InvoiceHistory';
 import MonthlyChart from './MonthlyChart';
 import Notice, { type NoticeData } from './Notice';
@@ -120,18 +120,26 @@ export default function Dashboard({
         <div>
           <p className="eyebrow">Dashboard</p>
           <h1 className="page-title">{profile?.displayName ?? 'Your invoices'}</h1>
-          <p className="page-sub">
-            Signed in as <span className="code">{shortAddress(wallet)}</span>
-            <span className="sep">·</span>
-            <button type="button" className="text-btn" onClick={signOut}>
-              Sign out
+          <div className="dash-who">
+            <span className="wallet-chip" title={wallet}>
+              <WalletIcon size={16} />
+              <span className="code">{shortAddress(wallet)}</span>
+            </span>
+            <button type="button" className="icon-btn icon-btn-sm" aria-label="Sign out" data-tip="Sign out" onClick={signOut}>
+              <LogoutIcon />
             </button>
-          </p>
+          </div>
         </div>
         <div className="dash-actions">
           {history.length > 0 && (
-            <a href="/api/dashboard/export" className="btn btn-ghost" download>
-              Export CSV
+            <a
+              href="/api/dashboard/export"
+              className="icon-btn icon-btn-lg"
+              aria-label="Export invoices as CSV"
+              data-tip="Export CSV"
+              download
+            >
+              <DownloadIcon />
             </a>
           )}
           <Link href="/create" className="btn btn-primary">

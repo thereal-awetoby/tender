@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronDownIcon, SearchIcon } from './icons';
 import TokenAvatar from './TokenAvatar';
 import TokenSearch from './TokenSearch';
 import { formatPrice } from '@/lib/format';
@@ -35,8 +36,9 @@ export default function TokenPicker({
   if (collapsed && !open && !pickedHere) {
     return (
       <div>
-        <button type="button" className="text-btn" onClick={() => setOpen(true)}>
-          Paying from another wallet? Show all tokens
+        <button type="button" className="text-btn with-icon" onClick={() => setOpen(true)}>
+          <ChevronDownIcon size={16} />
+          Show all tokens
         </button>
       </div>
     );
@@ -71,8 +73,9 @@ export default function TokenPicker({
         <TokenSearch selected={selected} disabled={disabled} autoFocus={showOther} onSelect={onSelect} />
       ) : (
         <div>
-          <button type="button" className="text-btn" onClick={() => setShowOther(true)}>
-            Pay with another token
+          <button type="button" className="text-btn with-icon" onClick={() => setShowOther(true)}>
+            <SearchIcon size={16} />
+            Find another token
           </button>
         </div>
       )}

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { MoreIcon } from './icons';
 
 export interface MenuItem {
   label: string;
+  icon: ReactNode;
   /** A link (a download, or a page in a new tab) instead of an action. */
   href?: string;
   download?: boolean;
@@ -13,7 +15,7 @@ export interface MenuItem {
   separate?: boolean;
 }
 
-/** A small "More" menu for one row: arrow keys move, Escape closes, a click outside closes. */
+/** A row's actions behind one icon: arrow keys move, Escape closes, a click outside closes. */
 export default function RowMenu({ items, label }: { items: MenuItem[]; label: string }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -49,13 +51,13 @@ export default function RowMenu({ items, label }: { items: MenuItem[]; label: st
       <button
         ref={trigger}
         type="button"
-        className="row-receipt"
+        className="icon-btn icon-btn-quiet"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
       >
-        More
+        <MoreIcon />
       </button>
       {open && (
         <div className="menu" role="menu" onKeyDown={onKey}>
@@ -72,6 +74,7 @@ export default function RowMenu({ items, label }: { items: MenuItem[]; label: st
                 rel={item.newTab ? 'noreferrer' : undefined}
                 onClick={() => setOpen(false)}
               >
+                {item.icon}
                 {item.label}
               </a>
             ) : (
@@ -85,6 +88,7 @@ export default function RowMenu({ items, label }: { items: MenuItem[]; label: st
                   item.onSelect?.();
                 }}
               >
+                {item.icon}
                 {item.label}
               </button>
             );

@@ -3,6 +3,16 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
+import {
+  BanIcon,
+  ChatIcon,
+  CopyIcon,
+  DuplicateIcon,
+  EyeIcon,
+  FileIcon,
+  LinkIcon,
+  ReceiptIcon,
+} from './icons';
 import type { NoticeData } from './Notice';
 import RowMenu, { type MenuItem } from './RowMenu';
 import { filterHistory, isOverdue, reminderText, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
@@ -20,14 +30,18 @@ const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'paid', label: 'Paid' },
 ];
 
-/** "3 Sep", with the year only when it isn't this year. Takes a timestamp or a YYYY-MM-DD date. */
+/**
+ * "3 Sep", with the year only when it isn't this year. Takes a timestamp or a YYYY-MM-DD date.
+ * No-break spaces keep a date on one line when the note wraps on a phone.
+ */
 function day(value: string): string {
   const date = value.length === 10 ? value : new Date(value).toISOString().slice(0, 10);
   const full = formatDate(date);
-  return date.slice(0, 4) === String(new Date().getUTCFullYear()) ? full.slice(0, full.lastIndexOf(' ')) : full;
+  const shown = date.slice(0, 4) === String(new Date().getUTCFullYear()) ? full.slice(0, full.lastIndexOf(' ')) : full;
+  return shown.replace(/ /g, '\u00a0');
 }
 
-/** "Northwind Ltd · Due 18 Dec · Opened" */
+/** "Northwind Ltd · Due 18 Dec" */
 function rowNote(item: HistoryItem, overdue: boolean): string {
   const parts = [item.clientName ?? 'No client named'];
   if (item.status === 'paid') {
@@ -37,7 +51,6 @@ function rowNote(item: HistoryItem, overdue: boolean): string {
   } else {
     parts.push(`Sent ${day(item.createdAt)}`);
   }
-  if (item.status === 'pending' && item.viewedAt) parts.push('Opened');
   return parts.join(' · ');
 }
 
@@ -83,22 +96,27 @@ export default function InvoiceHistory({
     if (item.status === 'pending') {
       const reminder = reminderText(item, overdue, url);
       list.push(
-        { label: 'Remind on WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(reminder)}`, newTab: true },
-        { label: 'Copy reminder', onSelect: () => copy(reminder, 'Reminder copied') },
+        {
+          label: 'Remind on WhatsApp',
+          icon: <ChatIcon />,
+          href: `https://wa.me/?text=${encodeURIComponent(reminder)}`,
+          newTab: true,
+        },
+        { label: 'Copy reminder', icon: <CopyIcon />, onSelect: () => copy(reminder, 'Reminder copied') },
       );
     }
     if (item.status === 'paid') {
-      list.push({ label: 'Download receipt', href: `/api/invoices/${item.id}/receipt`, download: true });
+      list.push({ label: 'Receipt', icon: <ReceiptIcon />, href: `/api/invoices/${item.id}/receipt`, download: true });
     }
     if (item.status !== 'cancelled') {
-      list.push({ label: 'Download invoice', href: `/api/invoices/${item.id}/pdf`, download: true });
+      list.push({ label: 'Invoice PDF', icon: <FileIcon />, href: `/api/invoices/${item.id}/pdf`, download: true });
     }
     list.push(
-      { label: 'Copy link', onSelect: () => copy(url, 'Link copied') },
-      { label: 'Duplicate', href: `/create?from=${item.id}` },
+      { label: 'Copy link', icon: <LinkIcon />, onSelect: () => copy(url, 'Link copied') },
+      { label: 'Duplicate', icon: <DuplicateIcon />, href: `/create?from=${item.id}` },
     );
     if (item.status === 'pending') {
-      list.push({ label: 'Cancel invoice', onSelect: () => askCancel(item.id), separate: true });
+      list.push({ label: 'Cancel invoice', icon: <BanIcon />, onSelect: () => askCancel(item.id), separate: true });
     }
     return list;
   }
@@ -201,7 +219,17 @@ export default function InvoiceHistory({
                   <Link href={`/pay/${item.id}`} className="row-link">
                     {item.description}
                   </Link>
-                  <p className="row-sub">{rowNote(item, overdue)}</p>
+                  <p className="row-sub">
+                    {rowNote(item, overdue)}
+                    {item.status === 'pending' && item.viewedAt && (
+                      // The no-break space keeps the icon on the same line as the date.
+                      <span className="opened" title="Opened by your client">
+                        {'\u00a0'}
+                        <EyeIcon size={14} />
+                        <span className="sr-only">, opened by your client</span>
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <div className="row-amt">
                   <p className="mono">{formatFiat(item.fiatAmount, item.currency)}</p>
@@ -209,7 +237,7 @@ export default function InvoiceHistory({
                 </div>
                 <div className="row-end">
                   <span className={badge}>{overdue ? 'Overdue' : BADGE[item.status]}</span>
-                  <RowMenu items={menu(item, overdue)} label={`More for ${item.description}`} />
+                  <RowMenu items={menu(item, overdue)} label={`Actions for ${item.description}`} />
                 </div>
                 {item.status === 'pending' && confirming === item.id && (
                   <div className="row-confirm">

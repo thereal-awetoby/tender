@@ -28,7 +28,7 @@ export default function AccountingSummary({ items, now }: { items: HistoryItem[]
           </div>
         ))}
       </div>
-      <p className="note">Totals are in US dollars at each invoice&apos;s locked value, so every currency adds up.</p>
+      <p className="note">In US dollars, at each invoice&apos;s locked value.</p>
     </section>
   );
 }
