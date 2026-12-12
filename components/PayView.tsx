@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { OpenInApp } from './AppLinks';
 import CoinGeckoCredit from './CoinGeckoCredit';
 import HowToPay from './HowToPay';
 import InvoiceDetails from './InvoiceDetails';
@@ -10,6 +11,7 @@ import TokenPicker from './TokenPicker';
 import TokenSafetyBadge from './TokenSafetyBadge';
 import WalletTokens, { type HoldingsState } from './WalletTokens';
 import { isOverdue } from '@/lib/accounting';
+import { APK_URL } from '@/lib/config';
 import { formatDate, formatFiat, formatUsdMicros, formatUtc } from '@/lib/format';
 import type { PaidDetails, PublicInvoice, QuoteResult, TokenOption } from '@/lib/types';
 
@@ -82,6 +84,7 @@ export default function PayView(p: PayViewProps) {
         <div className="app-grid">
           <div className="app-main">
             {p.share}
+            {APK_URL && !p.share && !p.isPaid && !p.cancelled ? <OpenInApp invoiceId={invoice.id} /> : null}
             {p.isPaid ? (
               <PaidState paid={p.paid} invoice={invoice} />
             ) : p.cancelled ? (

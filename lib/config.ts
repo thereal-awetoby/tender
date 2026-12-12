@@ -44,6 +44,12 @@ export const APP_URL = (
     : 'http://localhost:3000')
 ).replace(/\/$/, '');
 
+/** Where the Android app (APK) downloads from. The download buttons and the /apk link appear once it is set. */
+export const APK_URL = process.env.NEXT_PUBLIC_APK_URL?.trim() || null;
+
+/** The Android app's package name, used to open payment links in the app. */
+export const ANDROID_PACKAGE = 'org.asgaya.tender';
+
 export const CURATED_TOKENS: { mint: string; symbol: string }[] = [
   { mint: SOL_MINT, symbol: 'SOL' },
   { mint: USDC_MINT, symbol: 'USDC' },

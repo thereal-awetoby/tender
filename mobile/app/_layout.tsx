@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
 import * as Notifications from 'expo-notifications'
-import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router'
+import { DarkTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Button, text } from '../src/components/ui'
 import { APP_IDENTITY, CHAIN, RPC_URL } from '../src/config'
 import { bump } from '../src/haptics'
 import { routeFromUrl } from '../src/links'
@@ -51,6 +53,28 @@ export default function RootLayout() {
     </QueryClientProvider>
   )
 }
+
+/** If a screen fails to render, this shows in its place instead of a blank screen. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <SafeAreaView style={errorStyles.screen}>
+      <View style={errorStyles.body}>
+        <Text style={text.title}>Something went wrong</Text>
+        <Text style={text.body}>This screen hit an error. Try again, and if it keeps happening, restart Tender.</Text>
+        <Text style={[text.small, errorStyles.detail]} numberOfLines={4}>
+          {error.message}
+        </Text>
+      </View>
+      <Button title="Try again" onPress={() => void retry()} />
+    </SafeAreaView>
+  )
+}
+
+const errorStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, justifyContent: 'space-between' },
+  body: { gap: 12, paddingTop: 48 },
+  detail: { color: colors.text4 },
+})
 
 /** Shake the phone on any screen to open the scanner. */
 function ShakeToScan() {

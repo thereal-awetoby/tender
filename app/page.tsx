@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AndroidApp from '@/components/AndroidApp';
+import { HeroSecondary } from '@/components/AppLinks';
 import CoinGeckoCredit from '@/components/CoinGeckoCredit';
 import HeroSheet from '@/components/HeroSheet';
 import PaidWith from '@/components/PaidWith';
@@ -7,7 +8,7 @@ import Reveal from '@/components/Reveal';
 import Ticker from '@/components/Ticker';
 import { ArrowIcon, BankIcon, ChartIcon, DropIcon, LockIcon, ReceiptIcon, SearchIcon, ShieldIcon, SwapIcon } from '@/components/icons';
 import { getCuratedTokens, getFiatRates } from '@/lib/coingecko';
-import { CURATED_TOKENS, SOL_MINT } from '@/lib/config';
+import { APK_URL, APP_URL, CURATED_TOKENS, SOL_MINT } from '@/lib/config';
 import { formatFiat, formatPrice, formatRate, formatRateValue, formatUsdMicros } from '@/lib/format';
 import { usdMicrosFromFiat } from '@/lib/rate-lock';
 import { getPaidStats } from '@/lib/stats';
@@ -146,9 +147,7 @@ export default async function Home() {
                 Create invoice
                 <ArrowIcon />
               </Link>
-              <a href="#how-it-works" className="btn btn-ghost btn-lg">
-                How it works
-              </a>
+              <HeroSecondary appAvailable={!!APK_URL} />
             </div>
             <p className="hero-note">Live prices from CoinGecko · No sign-up · Settles on Solana</p>
           </div>
@@ -251,7 +250,19 @@ export default async function Home() {
 
       {paid && <PaidWith stats={paid} />}
 
-      {process.env.NEXT_PUBLIC_APK_URL ? <AndroidApp url={process.env.NEXT_PUBLIC_APK_URL} /> : null}
+      {APK_URL ? (
+        <section className="section" id="android">
+          <div className="wrap">
+            <AndroidApp
+              className="reveal"
+              link={`${APP_URL}/apk`}
+              eyebrow="Android"
+              title="Tender on your phone."
+              lede="Built for Solana Seeker and any Android phone with a Solana wallet. Pay through Mobile Wallet Adapter, scan invoices with the camera or shake the phone to scan, and get an alert when a client pays."
+            />
+          </div>
+        </section>
+      ) : null}
 
       <section className="section">
         <div className="wrap">
