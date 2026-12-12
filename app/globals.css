@@ -1208,6 +1208,55 @@ body:has(.page-quiet) .backdrop[data-ready] {
   margin-top: 30px;
 }
 
+/* Android app download, shown when NEXT_PUBLIC_APK_URL is set */
+.app-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 40px;
+  padding: 48px;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--edge), var(--lift);
+}
+
+.app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.app-qr {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.app-qr-code {
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--text);
+  line-height: 0;
+}
+
+@media (max-width: 720px) {
+  .app-panel {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 32px 22px;
+  }
+  /* On a phone the button is the way in; the QR code is for reaching the APK from a computer. */
+  .app-qr {
+    display: none;
+  }
+}
+
 /* ---------- inner pages ---------- */
 
 .page-head {

@@ -9,7 +9,7 @@ import {
   createQuote,
   getCuratedTokens,
   getHoldings,
-  getInvoice,
+  getInvoiceConfirmed,
   getStatus,
   markViewed,
   searchTokens,
@@ -57,7 +57,7 @@ export default function PayScreen() {
   const [connecting, setConnecting] = useState(false)
   const query = useDebounced(search.trim(), 350)
 
-  const invoiceQ = useQuery({ queryKey: ['invoice', id], queryFn: () => getInvoice(id), enabled: !!id })
+  const invoiceQ = useQuery({ queryKey: ['invoice', id], queryFn: () => getInvoiceConfirmed(id), enabled: !!id })
   const inv = invoiceQ.data?.invoice
   const open = inv?.status === 'pending'
   const payee = useSkrName(inv?.recipient)
@@ -182,8 +182,23 @@ export default function PayScreen() {
       await waitForPayment()
     } catch (e) {
       if (!alive.current) return
+      // A wallet can drop the connection after it already sent the payment. Look before
+      // offering a retry, so nobody pays twice.
+      if (!isDeclined(e)) {
+        for (let i = 0; i < 3; i++) {
+          const s = await getStatus(id).catch(() => null)
+          if (!alive.current) return
+          if (s?.status === 'paid') {
+            setPhase('paid')
+            success()
+            void queryClient.invalidateQueries({ queryKey: ['invoice', id] })
+            return
+          }
+          if (i < 2) await sleep(2000)
+        }
+        fail()
+      }
       setPhase('quoted')
-      if (!isDeclined(e)) fail()
       setError(friendlyError(e))
     }
   }
@@ -192,7 +207,14 @@ export default function PayScreen() {
     return (
       <Screen>
         <TopBar title="Pay" />
-        {invoiceQ.error ? <Notice strong>{friendlyError(invoiceQ.error)}</Notice> : <Loading />}
+        {invoiceQ.error ? (
+          <>
+            <Notice strong>{friendlyError(invoiceQ.error)}</Notice>
+            <Button title="Try again" variant="secondary" onPress={() => void invoiceQ.refetch()} />
+          </>
+        ) : (
+          <Loading />
+        )}
       </Screen>
     )
   }

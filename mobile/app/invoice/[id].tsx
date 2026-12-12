@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, AppState, Linking, Share, StyleSheet, Text, View } from 'react-native'
-import { cancelInvoice, getInvoice, getStatus } from '../../src/api'
+import { cancelInvoice, getInvoiceConfirmed } from '../../src/api'
 import { IconButton, Button, Card, CoinGeckoCredit, Divider, Loading, Notice, Row, Screen, StatusText, TopBar, Txt } from '../../src/components/ui'
 import { Qr } from '../../src/components/Qr'
 import { API_URL, explorerTx, payLink } from '../../src/config'
@@ -14,15 +14,6 @@ import { fail, success } from '../../src/haptics'
 import { notifyNow } from '../../src/notifications'
 import { useSession } from '../../src/session'
 import { colors } from '../../src/theme'
-import type { InvoiceResponse } from '../../src/types'
-
-/** Loads the invoice; while it is open, also asks the server to look for its payment on-chain. */
-async function loadInvoice(id: string): Promise<InvoiceResponse> {
-  const data = await getInvoice(id)
-  if (data.invoice.status === 'paid') return data
-  const status = await getStatus(id).catch(() => null)
-  return status && status.status !== data.invoice.status ? getInvoice(id) : data
-}
 
 export default function InvoiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -33,7 +24,7 @@ export default function InvoiceScreen() {
 
   const q = useQuery({
     queryKey: ['invoice', id],
-    queryFn: () => loadInvoice(id),
+    queryFn: () => getInvoiceConfirmed(id),
     enabled: !!id,
     refetchInterval: (query) => (query.state.data?.invoice.status === 'pending' ? 5000 : false),
   })
@@ -55,7 +46,14 @@ export default function InvoiceScreen() {
     return (
       <Screen>
         <TopBar title="Invoice" />
-        {q.error ? <Notice strong>{friendlyError(q.error)}</Notice> : <Loading />}
+        {q.error ? (
+          <>
+            <Notice strong>{friendlyError(q.error)}</Notice>
+            <Button title="Try again" variant="secondary" onPress={() => void q.refetch()} />
+          </>
+        ) : (
+          <Loading />
+        )}
       </Screen>
     )
   }

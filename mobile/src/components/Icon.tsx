@@ -18,6 +18,8 @@ const PATHS = {
   bell: 'M6.5 16v-5a5.5 5.5 0 1 1 11 0v5l1.5 2h-14l1.5-2zM10 20.5a2 2 0 0 0 4 0',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h3',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 20a6.5 6.5 0 0 0-2.5-5.1',
+  swap: 'M4 8h15l-4-4M20 16H5l4 4',
 } as const
 
 export type IconName = keyof typeof PATHS

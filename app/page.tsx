@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import AndroidApp from '@/components/AndroidApp';
 import CoinGeckoCredit from '@/components/CoinGeckoCredit';
 import HeroSheet from '@/components/HeroSheet';
 import PaidWith from '@/components/PaidWith';
@@ -249,6 +250,8 @@ export default async function Home() {
       </section>
 
       {paid && <PaidWith stats={paid} />}
+
+      {process.env.NEXT_PUBLIC_APK_URL ? <AndroidApp url={process.env.NEXT_PUBLIC_APK_URL} /> : null}
 
       <section className="section">
         <div className="wrap">
