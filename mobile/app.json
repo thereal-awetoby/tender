@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Tender",
+    "slug": "tender",
+    "owner": "tobyschas-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "tender",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0b0a",
+    "android": {
+      "package": "org.asgaya.tender",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#141312"
+      },
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#0b0b0a"
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Tender uses the camera to scan payment QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#fdbc44",
+          "defaultChannel": "payments"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "150159a7-3aa4-4f93-acdd-3028358651be"
+      }
+    }
+  }
+}

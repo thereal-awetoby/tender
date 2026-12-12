@@ -4,7 +4,7 @@ Invoice in your currency. Get paid in any Solana token.
 
 A freelancer creates an invoice in USD, NGN, EUR or GBP and shares a link. The client opens it on any phone, picks SOL, USDC or any SPL token, sees that token's safety and liquidity checks, and pays from their wallet. The value of the invoice is locked when it is created, so it doesn't move with the market.
 
-Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 14, Supabase, the CoinGecko API, Jupiter and Solana Pay. Non-custodial: payments go straight to the freelancer's wallet.
+Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track): a native Android app for Solana Seeker (`mobile/`, Expo and Mobile Wallet Adapter) and the same product on the web (Next.js 14). Both use one server, Supabase, the CoinGecko API, Jupiter and Solana Pay. Non-custodial: payments go straight to the freelancer's wallet.
 
 ## What it does
 
@@ -32,6 +32,22 @@ Built for the CoinGecko × Solana hackathon (Consumer Apps track) with Next.js 1
 - **PDFs**: every invoice downloads as a PDF with its pay link, and every paid invoice has a receipt.
 - **Install it**: Tender has a web app manifest, so it can be added to a phone's home screen.
 - **Blinks**: every invoice is also a Solana Action, so it can be paid from a post. `actions.json` maps `/pay/*` links to it.
+
+## Android app (Seeker)
+
+`mobile/` is a native Android app built with Expo SDK 58, expo-router and Mobile Wallet Adapter. It uses the same API and database as the website, and the CoinGecko key stays on the server.
+
+- **Connect and sign in** with any Mobile Wallet Adapter wallet, including Seed Vault Wallet on Seeker. Signing in is a free signed message; the app keeps the session as a bearer token in secure storage.
+- **Pay any invoice in any token**: the wallet's tokens that cover it first, then the listed tokens, then search. Token checks, market depth and the 5-minute price lock show before paying; the wallet signs and sends the transaction the server builds, and the app waits for the payment to be confirmed.
+- **Create invoices**, share the link or show the QR code, and follow every invoice's status on the dashboard. Cancel unpaid ones.
+- **Scan** Tender invoice QR codes and Solana Pay transaction requests with the camera, or **shake the phone** on any screen to open the scanner.
+- **Haptics** on taps, scans, token warnings and payments.
+- **Alerts**: a notification when a client pays, and a reminder before a held price runs out if the payer leaves the app. With Firebase credentials in the Expo project, payment alerts also arrive when the app is closed (Expo push, `push_tokens` table).
+- **Seeker identity**: the wallet's .skr name in place of its address, and a badge when it holds a Seeker Genesis Token, using Solana Mobile's `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`.
+
+Build the APK on [expo.dev](https://expo.dev): create a project, put its owner and ID in `mobile/app.json`, connect this repository under the project's GitHub settings with base directory `mobile`, then run **Build from GitHub** for Android with the `preview` profile. With a computer: `cd mobile && npm install && npx eas-cli build -p android --profile preview`.
+
+The `preview` profile signs with Android's default debug key, which installs and runs normally. Publishing to the Solana dApp Store needs your own release key (`release` profile).
 
 ## How the money works
 
@@ -72,7 +88,10 @@ app/
   tokens/[mint]/page.tsx            a token's chart, pools and safety
   profile/[username]/page.tsx       public Pay Me page
   actions.json/route.ts             Blink rules
-  api/invoices/route.ts             POST: create and lock an invoice
+  api/invoices/route.ts             POST: create and lock an invoice; GET: the signed-in wallet's invoices
+  api/invoices/[id]/route.ts        GET: one invoice and its payment, for the Android app
+  api/tokens/route.ts               GET: the listed tokens with prices
+  api/push/route.ts                 POST/DELETE: the Android app's push token
   api/invoices/[id]/quote/route.ts  POST: hold a token amount for 5 minutes
   api/invoices/[id]/status/route.ts GET: confirm the payment on-chain
   api/invoices/[id]/holdings/route.ts GET: the payer's tokens, priced
@@ -101,7 +120,8 @@ lib/
   holdings.ts       wallets priced: the payer's against an invoice, the freelancer's in full
   jupiter.ts        swap instructions for USDC conversion
   solana-pay.ts     builds payment transactions, finds payments
-  session.ts        wallet sign-in
+  session.ts        wallet sign-in (cookie on the web, bearer token in the app)
+  push.ts           payment alerts to the Android app through Expo push
   receipt-pdf.ts    PDF invoices, receipts and statements
   statement.ts      what goes on a statement
   activity.ts       an invoice's timeline
@@ -112,6 +132,11 @@ lib/
 supabase/
   migration.sql     database schema
 public/backdrop/    the dotted colonnade, as dot grids
+mobile/             the Android app
+  app/              screens: home and dashboard, new invoice, invoice, pay, scan, Solana Pay, account
+  src/              API client, wallet session, formatting, scanning, shake, haptics, alerts, .skr and Genesis Token
+  app.json          Expo config (package org.asgaya.tender)
+  eas.json          APK build profiles
 ```
 
 ## Setup

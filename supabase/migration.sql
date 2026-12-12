@@ -99,3 +99,14 @@ alter table public.invoices enable row level security;
 alter table public.payment_quotes enable row level security;
 alter table public.profiles enable row level security;
 alter table public.templates enable row level security;
+
+-- Added for the Android app: Expo push tokens, so a payment reaches the freelancer's phone.
+create table if not exists public.push_tokens (
+  token text primary key,
+  wallet text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists tender_push_tokens_wallet_idx on public.push_tokens (wallet);
+
+alter table public.push_tokens enable row level security;
