@@ -1,5 +1,14 @@
+// Served under a path (https://example.com/tender) when NEXT_PUBLIC_APP_URL has one; at the root otherwise.
+let basePath = '';
+try {
+  basePath = new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost').pathname.replace(/\/+$/, '');
+} catch {
+  basePath = '';
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  basePath,
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
   experimental: {

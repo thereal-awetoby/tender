@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CheckIcon, CloseIcon, FilePlusIcon, TrashIcon } from './icons';
 import { formatFiat } from '@/lib/format';
 import type { PublicTemplate } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 export default function TemplateList({ templates }: { templates: PublicTemplate[] }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function TemplateList({ templates }: { templates: PublicTemplate[
 
   async function remove(id: string) {
     setRemoving(id);
-    await fetch(`/api/templates/${id}`, { method: 'DELETE' }).catch(() => undefined);
+    await fetch(`${BASE_PATH}/api/templates/${id}`, { method: 'DELETE' }).catch(() => undefined);
     router.refresh();
     setRemoving(null);
     setConfirming(null);

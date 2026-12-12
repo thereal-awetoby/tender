@@ -16,6 +16,7 @@ import TemplateList from './TemplateList';
 import { formatFiat } from '@/lib/format';
 import { incomeYears } from '@/lib/statement';
 import type { HistoryItem, PublicProfile, PublicTemplate } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 const POLL_MS = 10_000;
 /** Every this many polls, also look on-chain (about once a minute). */
@@ -67,7 +68,7 @@ export default function Dashboard({
   useEffect(() => {
     if (checkedOnLoad.current || !history.some((h) => h.status !== 'paid')) return;
     checkedOnLoad.current = true;
-    fetch('/api/dashboard/refresh', { method: 'POST' })
+    fetch(`${BASE_PATH}/api/dashboard/refresh`, { method: 'POST' })
       .then((r) => r.json())
       .then((j: { updated?: number }) => {
         if (j.updated) router.refresh();
@@ -95,8 +96,8 @@ export default function Dashboard({
       polls++;
       try {
         // A client who paid from a wallet app and closed the page leaves nothing to confirm it but the chain.
-        if (polls % CHAIN_EVERY === 0) await fetch('/api/dashboard/refresh', { method: 'POST' });
-        const res = await fetch('/api/dashboard/status', {
+        if (polls % CHAIN_EVERY === 0) await fetch(`${BASE_PATH}/api/dashboard/refresh`, { method: 'POST' });
+        const res = await fetch(`${BASE_PATH}/api/dashboard/status`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids }),

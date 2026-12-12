@@ -1,6 +1,7 @@
 import { DownloadIcon, ExternalIcon } from './icons';
 import { formatFiat, formatTokenDisplay, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PaidDetails, PublicInvoice } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 export default function PaidState({ paid, invoice }: { paid: PaidDetails | null; invoice: PublicInvoice }) {
   const solscan = paid ? `https://solscan.io/tx/${paid.signature}` : null;
@@ -45,7 +46,7 @@ export default function PaidState({ paid, invoice }: { paid: PaidDetails | null;
             </div>
           </dl>
           <div className="paid-actions">
-            <a href={`/api/invoices/${invoice.id}/receipt`} className="btn btn-primary" download>
+            <a href={`${BASE_PATH}/api/invoices/${invoice.id}/receipt`} className="btn btn-primary" download>
               <DownloadIcon />
               Receipt
             </a>

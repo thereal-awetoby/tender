@@ -3,6 +3,7 @@
  * brightness levels). The grid is cover-fitted to the screen and every dot is drawn as a circle,
  * so it stays sharp at any size and pixel density.
  */
+import { BASE_PATH } from './config';
 
 export interface DotGrid {
   src: string;
@@ -12,12 +13,12 @@ export interface DotGrid {
 
 export const GRIDS: { wide: DotGrid[]; tall: DotGrid[] } = {
   wide: [
-    { src: '/backdrop/wide.png', w: 384, h: 216 },
-    { src: '/backdrop/wide-lg.png', w: 560, h: 315 },
+    { src: `${BASE_PATH}/backdrop/wide.png`, w: 384, h: 216 },
+    { src: `${BASE_PATH}/backdrop/wide-lg.png`, w: 560, h: 315 },
   ],
   tall: [
-    { src: '/backdrop/tall.png', w: 104, h: 225 },
-    { src: '/backdrop/tall-lg.png', w: 192, h: 416 },
+    { src: `${BASE_PATH}/backdrop/tall.png`, w: 104, h: 225 },
+    { src: `${BASE_PATH}/backdrop/tall-lg.png`, w: 192, h: 416 },
   ],
 };
 

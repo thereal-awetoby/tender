@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useWallet } from '@solana/wallet-adapter-react';
 import WalletButton from './WalletButton';
+import { BASE_PATH } from '@/lib/config';
 
 function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -27,7 +28,7 @@ export function useSignIn() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/challenge', {
+      const res = await fetch(`${BASE_PATH}/api/auth/challenge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ wallet: publicKey.toBase58() }),
@@ -35,7 +36,7 @@ export function useSignIn() {
       const challenge = (await res.json()) as { message?: string; token?: string; error?: string };
       if (!res.ok || !challenge.message || !challenge.token) throw new Error(challenge.error || 'Could not start signing in.');
       const signature = await signMessage(new TextEncoder().encode(challenge.message));
-      const verify = await fetch('/api/auth/verify', {
+      const verify = await fetch(`${BASE_PATH}/api/auth/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: challenge.token, signature: toBase64(signature) }),

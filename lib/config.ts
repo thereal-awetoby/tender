@@ -44,6 +44,18 @@ export const APP_URL = (
     : 'http://localhost:3000')
 ).replace(/\/$/, '');
 
+/**
+ * The path the site is served under, like /tender, taken from NEXT_PUBLIC_APP_URL. Empty at a domain's root.
+ * next.config.mjs sets the same basePath; links and fetches that don't go through Next's router add it themselves.
+ */
+export const BASE_PATH = (() => {
+  try {
+    return new URL(APP_URL).pathname.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+})();
+
 /** Where the Android app (APK) downloads from. The download buttons and the /apk link appear once it is set. */
 export const APK_URL = process.env.NEXT_PUBLIC_APK_URL?.trim() || null;
 
