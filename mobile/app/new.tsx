@@ -4,13 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { createInvoice } from '../src/api'
 import { Button, Card, Field, Notice, Screen, Segmented, ToggleRow, TopBar, Txt } from '../src/components/ui'
-import { DUE_OPTIONS, FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '../src/config'
+import { DUE_OPTIONS, FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency, NAME_KEY } from '../src/config'
 import { friendlyError, isDeclined } from '../src/errors'
 import { cleanAmountInput, formatFiat, shortAddress } from '../src/format'
 import { fail, success } from '../src/haptics'
 import { useSession } from '../src/session'
 
-const NAME_KEY = 'tender.name'
 
 export default function NewInvoice() {
   // The converter and the Clients screen open this with the amount, currency or client filled in.
