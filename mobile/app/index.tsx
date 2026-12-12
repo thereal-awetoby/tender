@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { checkUpdates, getMyInvoices, refreshPayments } from '../src/api'
+import { checkUpdates, getCuratedTokens, getMyInvoices, refreshPayments } from '../src/api'
 import { totals } from '../src/clients'
 import { Icon, Mark, type IconName } from '../src/components/Icon'
 import { InvoiceRow, listStyle } from '../src/components/InvoiceRow'
+import { TokenAvatar } from '../src/components/TokenAvatar'
 import { Button, Card, CoinGeckoCredit, Label, Loading, Notice, Screen, Segmented, Txt } from '../src/components/ui'
 import { friendlyError, isDeclined } from '../src/errors'
-import { formatFiat, formatUsdMicros, shortAddress } from '../src/format'
+import { formatFiat, formatPrice, formatUsdMicros, shortAddress } from '../src/format'
 import { success, tap } from '../src/haptics'
 import { usePolling } from '../src/hooks'
 import { notifyNow } from '../src/notifications'
@@ -84,9 +85,44 @@ function Welcome() {
         <Label>Shake your phone on any screen to scan a payment code</Label>
       </View>
 
+      <Prices />
+
       {error ? <Notice strong>{error}</Notice> : null}
       <CoinGeckoCredit />
     </Screen>
+  )
+}
+
+/** Prices of the tokens clients pay with most, before anyone connects. Tapping one opens the converter. */
+function Prices() {
+  const q = useQuery({ queryKey: ['curated-tokens'], queryFn: getCuratedTokens, staleTime: 60_000, refetchInterval: 60_000 })
+  const tokens = (q.data?.tokens ?? []).filter((t) => t.priceUsd != null).slice(0, 5)
+  if (tokens.length === 0) return null
+  return (
+    <View style={styles.prices}>
+      <Txt variant="label">Token prices</Txt>
+      <View style={listStyle}>
+        {tokens.map((t, i) => (
+          <Pressable
+            key={t.mint}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.symbol}, ${formatPrice(t.priceUsd)}. Open rates`}
+            onPress={() => {
+              tap()
+              router.push('/rates')
+            }}
+            style={({ pressed }) => [styles.priceRow, i > 0 && styles.priceRowLine, pressed && { backgroundColor: colors.fill2 }]}
+          >
+            <TokenAvatar uri={t.image} symbol={t.symbol} size={28} />
+            <Text style={styles.priceSymbol}>{t.symbol}</Text>
+            {t.change24h != null ? (
+              <Text style={styles.priceChange}>{`${t.change24h >= 0 ? '+' : ''}${t.change24h.toFixed(1)}%`}</Text>
+            ) : null}
+            <Text style={styles.priceValue}>{formatPrice(t.priceUsd)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   )
 }
 
@@ -288,6 +324,12 @@ const styles = StyleSheet.create({
   wordmarkSmall: { color: colors.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.4 },
   hero: { paddingTop: 28 },
   points: { gap: 12, paddingVertical: 4 },
+  prices: { gap: 10 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  priceRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  priceSymbol: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+  priceChange: { color: colors.text3, fontSize: 13, fontVariant: ['tabular-nums'] },
+  priceValue: { minWidth: 84, textAlign: 'right', color: colors.text, fontSize: 15, fontWeight: '500', fontVariant: ['tabular-nums'] },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52 },
   account: {
     flexDirection: 'row',

@@ -1245,7 +1245,57 @@ body:has(.page-quiet) .backdrop[data-ready] {
   line-height: 0;
 }
 
+/* Header link to the Android app; phones get the hero button instead */
+.nav-app {
+  white-space: nowrap;
+}
+
+/* On Android: open a payment link in the app */
+.open-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 10px 10px 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* Install page */
+.android-page {
+  display: grid;
+  gap: 16px;
+}
+
+.android-page .steps {
+  margin-top: 0;
+}
+
+.android-notes ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 14.5px;
+}
+
+.android-notes a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 720px) {
+  .nav-app {
+    display: none;
+  }
   .app-panel {
     grid-template-columns: 1fr;
     gap: 28px;

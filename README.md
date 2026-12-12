@@ -45,11 +45,17 @@ Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track)
 - **Scan** Tender invoice QR codes and Solana Pay transaction requests with the camera, or **shake the phone** on any screen to open the scanner.
 - **Haptics** on taps, scans, token warnings and payments.
 - **Alerts**: a notification when a client pays, and a reminder before a held price runs out if the payer leaves the app. For payment alerts with the app closed (Expo push, `push_tokens` table), add the Firebase project's `google-services.json` to `mobile/` and its FCM V1 service account key to the Expo project's credentials.
-- **Seeker identity**: the wallet's .skr name in place of its address, and a badge when it holds a Seeker Genesis Token, using Solana Mobile's `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`.
+- **Seeker identity**: the wallet's .skr name in place of its address, and a badge when it holds a Seeker Genesis Token, using Solana Mobile's `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`. Payers see the freelancer's .skr name and badge too.
 
 Build the APK on [expo.dev](https://expo.dev): create a project, put its owner and ID in `mobile/app.json`, connect this repository under the project's GitHub settings with base directory `mobile`, then run **Build from GitHub** for Android with the `preview` profile. With a computer: `cd mobile && npm install && npx eas-cli build -p android --profile preview`.
 
 The `preview` profile signs with Android's default debug key, which installs and runs normally. Publishing to the Solana dApp Store needs your own release key (`release` profile).
+
+Getting the app from the website, once `NEXT_PUBLIC_APK_URL` is set:
+
+- `/apk` redirects to `NEXT_PUBLIC_APK_URL`, so the link and its QR code stay the same when a new build replaces the old one.
+- `/android` has the download, a QR code for computers and the install steps.
+- On Android phones the landing page offers the app next to Create invoice, and a payment link offers to open in the app. Without the app installed, that link goes to `/android`.
 
 ## How the money works
 
@@ -173,7 +179,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_RPC_URL` | no | RPC the browser uses if a wallet can't send the transaction itself |
 | `JUPITER_API_KEY` | no | Raises Jupiter rate limits for USDC conversion |
 | `SESSION_SECRET` | no | 32+ characters. Defaults to a key derived from the service role key |
-| `NEXT_PUBLIC_APK_URL` | no | Link to the Android APK; the landing page then shows a download section |
+| `NEXT_PUBLIC_APK_URL` | no | Link to the Android APK (the build's download link on expo.dev, or a GitHub release file). Turns on `/apk`, the download on `/android` and the app links on the site |
 
 ### 4. Run
 

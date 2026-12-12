@@ -17,7 +17,7 @@ import {
 import { Checks } from '../../src/components/Checks'
 import { Icon } from '../../src/components/Icon'
 import { TokenAvatar } from '../../src/components/TokenAvatar'
-import { Button, Card, CoinGeckoCredit, Field, Loading, Notice, Row, Screen, StatusText, TopBar, Txt } from '../../src/components/ui'
+import { Button, Card, CoinGeckoCredit, Field, Label, Loading, Notice, Row, Screen, StatusText, TopBar, Txt } from '../../src/components/ui'
 import { API_URL, explorerTx } from '../../src/config'
 import { friendlyError, isDeclined } from '../../src/errors'
 import {
@@ -35,7 +35,7 @@ import { bump, fail, success, warn } from '../../src/haptics'
 import { useAlive, useDebounced, useNow } from '../../src/hooks'
 import { cancelNotification, notifyLater, notifyNow } from '../../src/notifications'
 import { sendBuiltTransaction, sleep } from '../../src/pay'
-import { useSkrName } from '../../src/seeker'
+import { useGenesisToken, useSkrName } from '../../src/seeker'
 import { useSession } from '../../src/session'
 import { colors, radius } from '../../src/theme'
 import type { QuoteResult } from '../../src/types'
@@ -61,6 +61,7 @@ export default function PayScreen() {
   const inv = invoiceQ.data?.invoice
   const open = inv?.status === 'pending'
   const payee = useSkrName(inv?.recipient)
+  const payeeSeeker = useGenesisToken(inv?.recipient)
 
   const holdingsQ = useQuery({
     queryKey: ['holdings', id, wallet],
@@ -224,7 +225,10 @@ export default function PayScreen() {
 
   const header = (
     <View style={styles.head}>
-      <Txt variant="small">{payee.data ? `${inv.freelancerName} · ${payee.data}` : inv.freelancerName}</Txt>
+      <View style={styles.payee}>
+        <Txt variant="small">{payee.data ? `${inv.freelancerName} · ${payee.data}` : inv.freelancerName}</Txt>
+        {payeeSeeker.data ? <Label>Verified Seeker owner</Label> : null}
+      </View>
       <Txt variant="display">{amount}</Txt>
       <Txt>{inv.description}</Txt>
       <View style={styles.meta}>
@@ -532,6 +536,7 @@ function TokenRow({
 
 const styles = StyleSheet.create({
   head: { gap: 8 },
+  payee: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 4 },
   section: { gap: 10 },
   list: {
