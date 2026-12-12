@@ -1,5 +1,6 @@
 import 'server-only';
 import { getOpenQuotesFor, getRecentQuotes, markPaid } from './db';
+import { notifyPaid } from './push';
 import { findPayment } from './solana-pay';
 import type { InvoiceRow, QuoteRow } from './types';
 
@@ -17,7 +18,7 @@ export async function confirmInvoice(invoice: InvoiceRow): Promise<boolean> {
   for (const quote of await getRecentQuotes(invoice.id, since())) {
     const signature = await findPayment(quote, invoice.recipient).catch(() => null);
     if (signature) {
-      await markPaid(invoice.id, quote.id, signature);
+      if (await markPaid(invoice.id, quote.id, signature)) await notifyPaid(invoice);
       return true;
     }
   }
@@ -44,7 +45,10 @@ export async function confirmMany(invoices: InvoiceRow[], max = 10): Promise<num
       for (const quote of (byInvoice.get(invoice.id) ?? []).slice(0, 3)) {
         const signature = await findPayment(quote, invoice.recipient).catch(() => null);
         if (signature) {
-          if (await markPaid(invoice.id, quote.id, signature)) updated++;
+          if (await markPaid(invoice.id, quote.id, signature)) {
+            updated++;
+            await notifyPaid(invoice);
+          }
           return;
         }
       }

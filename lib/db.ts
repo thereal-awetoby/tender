@@ -347,3 +347,25 @@ export function toPublicTemplate(row: TemplateRow): PublicTemplate {
     autoConvert: row.auto_convert,
   };
 }
+
+// ---------- push tokens (Android app) ----------
+
+/** Saves an Expo push token for a wallet. A phone that switches wallets moves its token over. */
+export async function savePushToken(token: string, wallet: string): Promise<void> {
+  const { error } = await db().from('push_tokens').upsert({ token, wallet }, { onConflict: 'token' });
+  if (error) throw new Error(`Could not save push token: ${error.message}`);
+}
+
+/** Removes push tokens. With a wallet, only that wallet's tokens are removed. */
+export async function deletePushTokens(tokens: string[], wallet?: string): Promise<void> {
+  if (tokens.length === 0) return;
+  const query = db().from('push_tokens').delete().in('token', tokens);
+  const { error } = wallet ? await query.eq('wallet', wallet) : await query;
+  if (error) throw new Error(`Could not delete push tokens: ${error.message}`);
+}
+
+export async function listPushTokens(wallet: string): Promise<string[]> {
+  const { data, error } = await db().from('push_tokens').select('token').eq('wallet', wallet).limit(20);
+  if (error) throw new Error(`Could not load push tokens: ${error.message}`);
+  return ((data ?? []) as { token: string }[]).map((row) => row.token);
+}

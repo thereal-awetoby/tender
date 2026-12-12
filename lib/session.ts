@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } from 'crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { PublicKey } from '@solana/web3.js';
 import { APP_URL } from './config';
 
@@ -90,9 +90,13 @@ export function sessionToken(wallet: string): string {
   return seal({ w: wallet, e: Date.now() + SESSION_MAX_AGE * 1000 });
 }
 
-/** The signed-in wallet, or null. */
+/**
+ * The signed-in wallet, or null. The website sends the session as a cookie; the Android app sends
+ * the same sealed token as `Authorization: Bearer <token>`.
+ */
 export function getSessionWallet(): string | null {
-  const s = unseal<{ w: string; e: number }>(cookies().get(SESSION_COOKIE)?.value);
+  const bearer = /^Bearer\s+(\S+)$/i.exec(headers().get('authorization') ?? '')?.[1];
+  const s = unseal<{ w: string; e: number }>(bearer ?? cookies().get(SESSION_COOKIE)?.value);
   if (!s || typeof s.w !== 'string' || typeof s.e !== 'number' || s.e < Date.now()) return null;
   return s.w;
 }
