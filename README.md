@@ -40,6 +40,7 @@ Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track)
 - **Connect and sign in** with any Mobile Wallet Adapter wallet, including Seed Vault Wallet on Seeker. Signing in is a free signed message; the app keeps the session as a bearer token in secure storage.
 - **Pay any invoice in any token**: the wallet's tokens that cover it first, then the listed tokens, then search. Token checks, market depth and the 5-minute price lock show before paying; the wallet signs and sends the transaction the server builds, and the app waits for the payment to be confirmed.
 - **Create invoices**, share the link or show the QR code, and follow every invoice's status on the dashboard: what you're owed, what came in this month, open and paid filters. Cancel unpaid ones.
+- **Charge in person**: the number keyboard opens with the amount field, like a bank transfer. Type the amount in NGN, USD, EUR or GBP, tap Charge, and the customer scans the code and pays in any token. It is an invoice due on receipt, so it lands on the dashboard with the rest.
 - **Clients**: everyone you've invoiced, overdue first, with what they've paid and owe, and a new invoice for any of them in one tap.
 - **Rates**: convert between NGN, USD, EUR, GBP and the listed tokens at CoinGecko rates, then turn the amount into an invoice.
 - **Scan** Tender invoice QR codes and Solana Pay transaction requests with the camera, or **shake the phone** on any screen to open the scanner.

@@ -110,3 +110,24 @@ export function cleanAmountInput(text: string, maxDecimals = 2): string {
   if (rest.length === 0) return whole.slice(0, 12)
   return `${whole.slice(0, 12)}.${rest.join('').slice(0, maxDecimals)}`
 }
+
+/**
+ * Reads a large amount field that shows grouping commas and a currency symbol.
+ * A comma typed last is the keyboard's decimal key in some languages, so it counts as the point.
+ */
+export function typeAmount(text: string, maxDecimals = 2): string {
+  let t = text.replace(/[^\d.,]/g, '')
+  if (t.endsWith(',') && !t.includes('.')) t = `${t.slice(0, -1)}.`
+  t = t.replace(/,/g, '')
+  const [whole, ...rest] = t.split('.')
+  const w = whole.replace(/^0+(?=\d)/, '').slice(0, 12)
+  if (rest.length === 0) return w
+  return `${w || '0'}.${rest.join('').slice(0, maxDecimals)}`
+}
+
+/** An amount being typed, with grouping commas: "5000.5" shows as "5,000.5". */
+export function formatAmountInput(amount: string): string {
+  if (!amount) return ''
+  const [whole, frac] = amount.split('.')
+  return `${groupThousands(whole || '0')}${frac !== undefined ? `.${frac}` : ''}`
+}

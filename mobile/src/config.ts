@@ -22,3 +22,6 @@ export const DUE_OPTIONS = [
 
 export const payLink = (id: string) => `${API_URL}/pay/${id}`
 export const explorerTx = (signature: string) => `https://solscan.io/tx/${signature}`
+
+/** Where the app remembers the freelancer's name and currency between invoices. */
+export const NAME_KEY = 'tender.name'

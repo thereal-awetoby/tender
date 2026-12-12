@@ -227,6 +227,7 @@ function Dashboard({ wallet }: { wallet: string }) {
       </View>
 
       <View style={styles.shortcuts}>
+        <Shortcut icon="keypad" label="Charge" onPress={() => router.push('/charge')} />
         <Shortcut icon="users" label="Clients" onPress={() => router.push('/clients')} />
         <Shortcut icon="swap" label="Rates" onPress={() => router.push('/rates')} />
         <Shortcut icon="user" label="Account" onPress={() => router.push('/account')} />
