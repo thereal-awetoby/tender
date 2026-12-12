@@ -1,5 +1,6 @@
 import { ExternalIcon } from './icons';
 import type { Level, SafetyReport } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 /** A verdict is a word with a dot, not a pill: solid for fine, marigold when it needs a look. */
 export const VERDICT_STATUS: Record<Level, string> = {
@@ -49,7 +50,7 @@ export default function TokenSafetyBadge({
       </dl>
 
       {mint && (
-        <a className="check-more" href={`/tokens/${mint}`} target="_blank" rel="noreferrer">
+        <a className="check-more" href={`${BASE_PATH}/tokens/${mint}`} target="_blank" rel="noreferrer">
           Chart, pools and holders
           <ExternalIcon size={15} />
         </a>

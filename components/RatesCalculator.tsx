@@ -6,7 +6,7 @@ import CoinGeckoCredit from './CoinGeckoCredit';
 import TokenAvatar from './TokenAvatar';
 import TokenSearch from './TokenSearch';
 import { ArrowIcon, CloseIcon, SearchIcon } from './icons';
-import { FIAT_CURRENCIES, FIAT_NAMES, type FiatCurrency } from '@/lib/config';
+import { BASE_PATH, FIAT_CURRENCIES, FIAT_NAMES, type FiatCurrency } from '@/lib/config';
 import { formatFiat, formatPrice, formatUtc } from '@/lib/format';
 import { formatQty, fromUsd, isFiat, parseAmount, toUsd, type Unit } from '@/lib/rates';
 import type { SearchToken, TokenOption } from '@/lib/types';
@@ -82,7 +82,7 @@ export default function RatesCalculator({
     if (found) return add(found);
     setLookup('loading');
     try {
-      const res = await fetch(`/api/tokens/search?q=${encodeURIComponent(mint)}`);
+      const res = await fetch(`${BASE_PATH}/api/tokens/search?q=${encodeURIComponent(mint)}`);
       const json = res.ok ? ((await res.json()) as { tokens: SearchToken[] }) : { tokens: [] };
       const t = json.tokens.find((x) => x.mint === mint);
       if (t) add(t);

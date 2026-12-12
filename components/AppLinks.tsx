@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ANDROID_PACKAGE } from '@/lib/config';
+import { ANDROID_PACKAGE, BASE_PATH } from '@/lib/config';
 
 type Device = 'android' | 'ios' | 'other';
 
@@ -55,7 +55,7 @@ export function NavAppLink({ appAvailable }: { appAvailable: boolean }) {
 export function OpenInApp({ invoiceId }: { invoiceId: string }) {
   const device = useDevice();
   if (device !== 'android') return null;
-  const fallback = encodeURIComponent(`${window.location.origin}/android`);
+  const fallback = encodeURIComponent(`${window.location.origin}${BASE_PATH}/android`);
   const href = `intent://pay/${encodeURIComponent(invoiceId)}#Intent;scheme=tender;package=${ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
   return (
     <div className="open-app">

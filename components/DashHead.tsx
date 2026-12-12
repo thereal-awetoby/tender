@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { LogoutIcon, WalletIcon } from './icons';
 import { shortAddress } from '@/lib/format';
+import { BASE_PATH } from '@/lib/config';
 
 /** The dashboard's title, the signed-in wallet and sign-out, with each tab's own actions on the right. */
 export default function DashHead({ wallet, title, actions }: { wallet: string; title: string; actions?: ReactNode }) {
   const router = useRouter();
 
   async function signOut() {
-    await fetch('/api/auth/signout', { method: 'POST' }).catch(() => undefined);
+    await fetch(`${BASE_PATH}/api/auth/signout`, { method: 'POST' }).catch(() => undefined);
     router.refresh();
   }
 

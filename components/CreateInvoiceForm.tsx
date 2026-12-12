@@ -8,6 +8,7 @@ import { useSignIn } from './SignIn';
 import TemplatePicker from './TemplatePicker';
 import WalletButton from './WalletButton';
 import type { FiatRates, PublicTemplate } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -94,7 +95,7 @@ export default function CreateInvoiceForm({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch('/api/invoices', {
+      const res = await fetch(`${BASE_PATH}/api/invoices`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ recipient, ...values }),
@@ -102,7 +103,7 @@ export default function CreateInvoiceForm({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Could not create the invoice.');
       if (saveTemplate && signedIn && !templateId) {
-        await fetch('/api/templates', {
+        await fetch(`${BASE_PATH}/api/templates`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

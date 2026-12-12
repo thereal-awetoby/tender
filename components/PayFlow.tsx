@@ -8,6 +8,7 @@ import type { WalletPayState } from './PaymentQR';
 import PayView from './PayView';
 import type { HoldingsState } from './WalletTokens';
 import type { HoldingsResult, PaidDetails, PublicInvoice, QuoteResult, StatusResult, TokenOption } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 const POLL_MS = 3000;
 const POLL_AFTER_EXPIRY_MS = 3 * 60_000;
@@ -61,7 +62,7 @@ export default function PayFlow({
 
   const checkStatus = useCallback(async () => {
     try {
-      const res = await fetch(`/api/invoices/${invoice.id}/status`, { cache: 'no-store' });
+      const res = await fetch(`${BASE_PATH}/api/invoices/${invoice.id}/status`, { cache: 'no-store' });
       if (!res.ok) return;
       const json = (await res.json()) as StatusResult;
       setStatus(json.status);
@@ -78,7 +79,7 @@ export default function PayFlow({
 
   useEffect(() => {
     if (trackView && invoice.status === 'pending') {
-      fetch(`/api/invoices/${invoice.id}/view`, { method: 'POST', keepalive: true }).catch(() => undefined);
+      fetch(`${BASE_PATH}/api/invoices/${invoice.id}/view`, { method: 'POST', keepalive: true }).catch(() => undefined);
     }
   }, [trackView, invoice.id, invoice.status]);
 
@@ -90,7 +91,7 @@ export default function PayFlow({
     }
     let alive = true;
     setHoldings({ status: 'loading' });
-    fetch(`/api/invoices/${invoice.id}/holdings?owner=${owner}`, { cache: 'no-store' })
+    fetch(`${BASE_PATH}/api/invoices/${invoice.id}/holdings?owner=${owner}`, { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         return (await res.json()) as HoldingsResult;
@@ -130,7 +131,7 @@ export default function PayFlow({
       setAcknowledged(false);
       setWallet(IDLE_WALLET);
       try {
-        const res = await fetch(`/api/invoices/${invoice.id}/quote`, {
+        const res = await fetch(`${BASE_PATH}/api/invoices/${invoice.id}/quote`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ mint }),
@@ -161,7 +162,7 @@ export default function PayFlow({
     }
     setWallet({ busy: true, error: null, signature: null });
     try {
-      const res = await fetch(`/api/build-payment-tx/${quote.id}`, {
+      const res = await fetch(`${BASE_PATH}/api/build-payment-tx/${quote.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ account: publicKey.toBase58() }),

@@ -9,6 +9,8 @@ export type ScanTarget =
 
 const INVOICE_ID = /^[1-9A-HJ-NP-Za-km-z]{6,20}$/
 const API_HOST = hostOf(API_URL)
+// The site can live under a path, like https://example.com/tender; its pages sit below that.
+const API_BASE = pathOf(API_URL).replace(/\/+$/, '')
 
 function hostOf(url: string): string | null {
   const m = /^https?:\/\/([^/?#]+)/i.exec(url)
@@ -60,7 +62,9 @@ export function parseScan(raw: string): ScanTarget {
 
 function invoiceFromUrl(url: string): ScanTarget | null {
   if (!API_HOST || hostOf(url) !== API_HOST) return null
-  const m = /^\/pay\/([^/]+)\/?$/.exec(pathOf(url))
+  let path = pathOf(url)
+  if (API_BASE && path.startsWith(`${API_BASE}/`)) path = path.slice(API_BASE.length)
+  const m = /^\/pay\/([^/]+)\/?$/.exec(path)
   return m && INVOICE_ID.test(m[1]) ? { kind: 'invoice', id: m[1] } : null
 }
 

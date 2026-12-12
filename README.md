@@ -176,7 +176,7 @@ cp .env.example .env.local
 | `COINGECKO_API_KEY` | yes | CoinGecko API key |
 | `COINGECKO_API_BASE` | no | Defaults to the Pro API. Use `https://api.coingecko.com/api/v3` for the Demo plan |
 | `SOLANA_RPC_URL` | yes | Mainnet RPC (use a dedicated provider in production) |
-| `NEXT_PUBLIC_APP_URL` | yes | Public https URL of the app. Wallets fetch payment transactions from it |
+| `NEXT_PUBLIC_APP_URL` | yes | Public https URL of the app. Wallets fetch payment transactions from it. With a path (`https://example.com/tender`), the whole site is served under that path |
 | `NEXT_PUBLIC_RPC_URL` | no | RPC the browser uses if a wallet can't send the transaction itself |
 | `JUPITER_API_KEY` | no | Raises Jupiter rate limits for USDC conversion |
 | `SESSION_SECRET` | no | 32+ characters. Defaults to a key derived from the service role key |

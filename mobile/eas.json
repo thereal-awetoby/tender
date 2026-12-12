@@ -7,7 +7,7 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://awetoby.asgaya.org"
+        "EXPO_PUBLIC_API_URL": "https://awetoby.asgaya.org/tender"
       },
       "android": {
         "buildType": "apk",
@@ -16,7 +16,7 @@
     },
     "release": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://awetoby.asgaya.org"
+        "EXPO_PUBLIC_API_URL": "https://awetoby.asgaya.org/tender"
       },
       "android": {
         "buildType": "apk"

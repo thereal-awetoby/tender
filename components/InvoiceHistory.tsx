@@ -23,6 +23,7 @@ import RowMenu, { type MenuItem } from './RowMenu';
 import { filterHistory, isOverdue, reminderText, type PeriodFilter, type StatusFilter } from '@/lib/accounting';
 import { formatDate, formatFiat, formatUsdMicros } from '@/lib/format';
 import type { ActivityEvent, HistoryItem } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 const PAGE = 20;
 
@@ -87,7 +88,7 @@ export default function InvoiceHistory({
     if (Array.isArray(activity[id])) return;
     setActivity((a) => ({ ...a, [id]: 'loading' }));
     try {
-      const res = await fetch(`/api/invoices/${id}/activity`, { cache: 'no-store' });
+      const res = await fetch(`${BASE_PATH}/api/invoices/${id}/activity`, { cache: 'no-store' });
       const json = (await res.json()) as { events?: ActivityEvent[] };
       setActivity((a) => ({ ...a, [id]: res.ok && json.events ? json.events : 'error' }));
     } catch {
@@ -148,7 +149,7 @@ export default function InvoiceHistory({
     setCancelling(true);
     setCancelError(null);
     try {
-      const res = await fetch(`/api/invoices/${id}/cancel`, { method: 'POST' });
+      const res = await fetch(`${BASE_PATH}/api/invoices/${id}/cancel`, { method: 'POST' });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setCancelError(json.error || 'Could not cancel the invoice. Try again.');

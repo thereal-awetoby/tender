@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import TokenAvatar from './TokenAvatar';
 import { formatCompactUsd, formatPrice } from '@/lib/format';
 import type { SearchToken } from '@/lib/types';
+import { BASE_PATH } from '@/lib/config';
 
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -39,7 +40,7 @@ export default function TokenSearch({
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
       setState({ status: 'loading' });
-      fetch(`/api/tokens/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+      fetch(`${BASE_PATH}/api/tokens/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
         .then(async (res) => {
           if (!res.ok) throw new Error(String(res.status));
           return (await res.json()) as { tokens: SearchToken[] };

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import CoinGeckoCredit from './CoinGeckoCredit';
 import { ArrowIcon } from './icons';
 import { cleanAmount, groupAmount } from './InvoiceFormView';
-import { FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '@/lib/config';
+import { BASE_PATH, FIAT_CURRENCIES, FIAT_SYMBOLS, type FiatCurrency } from '@/lib/config';
 import { formatFiat } from '@/lib/format';
 import type { PublicTemplate } from '@/lib/types';
 
@@ -35,7 +35,7 @@ export default function ProfilePayForm({
     setBusy(key);
     setError(null);
     try {
-      const res = await fetch(`/api/profile/${username}/invoice`, {
+      const res = await fetch(`${BASE_PATH}/api/profile/${username}/invoice`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, clientName }),

@@ -8,7 +8,8 @@ import {
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import type { Adapter } from '@solana/wallet-adapter-base';
 
-const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL?.trim() || 'https://api.mainnet-beta.solana.com';
+const RPC_FROM_ENV = process.env.NEXT_PUBLIC_RPC_URL?.trim() ?? '';
+const RPC_URL = /^https?:\/\//.test(RPC_FROM_ENV) ? RPC_FROM_ENV : 'https://api.mainnet-beta.solana.com';
 
 // npm installs a copy of the React 19 types inside @solana/wallet-adapter-react (react-native, a peer
 // of one of its dependencies, asks for them), so its two providers are typed against React 19 and fail

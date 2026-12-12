@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { CheckIcon, CopyIcon, DownloadIcon, EditIcon, ExternalIcon, QrIcon } from './icons';
-import { FIAT_CURRENCIES, type FiatCurrency } from '@/lib/config';
+import { BASE_PATH, FIAT_CURRENCIES, type FiatCurrency } from '@/lib/config';
 import type { PublicProfile } from '@/lib/types';
 
 function slug(name: string): string {
@@ -44,7 +44,7 @@ export default function ProfileCard({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/profile', {
+      const res = await fetch(`${BASE_PATH}/api/profile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, displayName, bio, defaultCurrency: currency, autoConvert }),
