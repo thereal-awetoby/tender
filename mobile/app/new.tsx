@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQueryClient } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { createInvoice } from '../src/api'
 import { Button, Card, Field, Notice, Screen, Segmented, ToggleRow, TopBar, Txt } from '../src/components/ui'
@@ -13,13 +13,18 @@ import { useSession } from '../src/session'
 const NAME_KEY = 'tender.name'
 
 export default function NewInvoice() {
+  // The converter and the Clients screen open this with the amount, currency or client filled in.
+  const params = useLocalSearchParams<{ amount?: string; currency?: string; client?: string }>()
+  const paramCurrency = (FIAT_CURRENCIES as readonly string[]).includes(params.currency ?? '')
+    ? (params.currency as FiatCurrency)
+    : null
   const { wallet, connect } = useSession()
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
-  const [client, setClient] = useState('')
+  const [client, setClient] = useState(params.client ?? '')
   const [description, setDescription] = useState('')
-  const [currency, setCurrency] = useState<FiatCurrency>('USD')
-  const [amount, setAmount] = useState('')
+  const [currency, setCurrency] = useState<FiatCurrency>(paramCurrency ?? 'USD')
+  const [amount, setAmount] = useState(params.amount ? cleanAmountInput(params.amount) : '')
   const [dueInDays, setDueInDays] = useState(0)
   const [autoConvert, setAutoConvert] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,10 +37,10 @@ export default function NewInvoice() {
         if (!raw) return
         const saved = JSON.parse(raw) as { name?: string; currency?: FiatCurrency }
         if (saved.name) setName(saved.name)
-        if (saved.currency && FIAT_CURRENCIES.includes(saved.currency)) setCurrency(saved.currency)
+        if (!paramCurrency && saved.currency && FIAT_CURRENCIES.includes(saved.currency)) setCurrency(saved.currency)
       })
       .catch(() => null)
-  }, [])
+  }, [paramCurrency])
 
   const ready = name.trim() && description.trim() && Number(amount) > 0
 

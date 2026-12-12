@@ -51,7 +51,11 @@ export function formatPrice(priceUsd: string | null): string {
   const p = Number(priceUsd)
   if (!Number.isFinite(p) || p <= 0) return ''
   if (p >= 1) return formatUsd(p)
-  return `$${p.toPrecision(3).replace(/0+$/, '').replace(/\.$/, '')}`
+  // Three significant digits below a cent, never scientific notation.
+  const digits = p >= 0.01 ? 4 : Math.min(12, -Math.floor(Math.log10(p)) + 2)
+  let s = p.toFixed(digits).replace(/0+$/, '')
+  if (/\.\d$/.test(s)) s += '0'
+  return `$${s}`
 }
 
 export function shortAddress(address: string): string {
@@ -98,11 +102,11 @@ export function invoiceStatus(
  * decimal mark on some keyboards, except in pasted amounts like "1,250.50" or "250,000", where
  * commas group thousands.
  */
-export function cleanAmountInput(text: string): string {
+export function cleanAmountInput(text: string, maxDecimals = 2): string {
   const t = text.trim()
   const thousands = /\d,\d{3}(?!\d)/.test(t) && (t.includes('.') || /^\d{1,3}(,\d{3})+$/.test(t))
   const s = (thousands ? t.replace(/,/g, '') : t.replace(/,/g, '.')).replace(/[^\d.]/g, '')
   const [whole, ...rest] = s.split('.')
   if (rest.length === 0) return whole.slice(0, 12)
-  return `${whole.slice(0, 12)}.${rest.join('').slice(0, 2)}`
+  return `${whole.slice(0, 12)}.${rest.join('').slice(0, maxDecimals)}`
 }

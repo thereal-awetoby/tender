@@ -1,4 +1,5 @@
 import { API_URL } from './config'
+import type { FiatRates } from './rates'
 import type { HistoryItem, HoldingsResult, InvoiceResponse, QuoteResult, SearchToken, StatusResult, TokenOption } from './types'
 
 export class ApiError extends Error {
@@ -46,6 +47,17 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 export const getInvoice = (id: string) => api<InvoiceResponse>(`/api/invoices/${encodeURIComponent(id)}`)
 
 export const getStatus = (id: string) => api<StatusResult>(`/api/invoices/${encodeURIComponent(id)}/status`)
+
+/**
+ * The invoice, after asking the server to look for its payment on-chain. A payment that landed
+ * while nobody had the invoice open shows as paid straight away.
+ */
+export async function getInvoiceConfirmed(id: string): Promise<InvoiceResponse> {
+  await getStatus(id).catch(() => null)
+  return getInvoice(id)
+}
+
+export const getRates = () => api<{ rates: FiatRates; tokens: TokenOption[] }>('/api/rates')
 
 export const getMyInvoices = () => api<{ invoices: HistoryItem[] }>('/api/invoices')
 

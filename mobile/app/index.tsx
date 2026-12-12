@@ -3,17 +3,21 @@ import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { checkUpdates, getMyInvoices, refreshPayments } from '../src/api'
-import { Mark } from '../src/components/Icon'
-import { Button, Card, CoinGeckoCredit, Label, Loading, Notice, Screen, StatusText, Txt } from '../src/components/ui'
+import { totals } from '../src/clients'
+import { Icon, Mark, type IconName } from '../src/components/Icon'
+import { InvoiceRow, listStyle } from '../src/components/InvoiceRow'
+import { Button, Card, CoinGeckoCredit, Label, Loading, Notice, Screen, Segmented, Txt } from '../src/components/ui'
 import { friendlyError, isDeclined } from '../src/errors'
-import { formatDate, formatFiat, invoiceStatus, shortAddress } from '../src/format'
-import { success } from '../src/haptics'
+import { formatFiat, formatUsdMicros, shortAddress } from '../src/format'
+import { success, tap } from '../src/haptics'
 import { usePolling } from '../src/hooks'
 import { notifyNow } from '../src/notifications'
 import { useGenesisToken, useSkrName } from '../src/seeker'
 import { useSession } from '../src/session'
 import { colors, radius } from '../src/theme'
 import type { HistoryItem } from '../src/types'
+
+type Filter = 'all' | 'open' | 'paid'
 
 export default function Home() {
   const { ready, wallet } = useSession()
@@ -50,7 +54,10 @@ function Welcome() {
       footer={
         <>
           <Button title="Connect wallet" icon="wallet" loading={busy} onPress={onConnect} />
-          <Button title="Scan to pay" icon="scan" variant="secondary" onPress={() => router.push('/scan')} />
+          <View style={styles.pair}>
+            <Button title="Scan to pay" icon="scan" variant="secondary" onPress={() => router.push('/scan')} style={styles.half} />
+            <Button title="Rates" icon="swap" variant="secondary" onPress={() => router.push('/rates')} style={styles.half} />
+          </View>
         </>
       }
     >
@@ -90,6 +97,7 @@ function Dashboard({ wallet }: { wallet: string }) {
   const [signingIn, setSigningIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [filter, setFilter] = useState<Filter>('all')
 
   const invoicesQ = useQuery({
     queryKey: ['my-invoices', wallet],
@@ -98,6 +106,14 @@ function Dashboard({ wallet }: { wallet: string }) {
   })
   const invoices = useMemo(() => invoicesQ.data?.invoices ?? [], [invoicesQ.data])
   const pendingIds = useMemo(() => invoices.filter((i) => i.status === 'pending').map((i) => i.id), [invoices])
+  const sums = useMemo(() => totals(invoices), [invoices])
+  const shown = useMemo(
+    () =>
+      invoices.filter((i) =>
+        filter === 'all' ? true : filter === 'open' ? i.status === 'pending' : i.status === 'paid',
+      ),
+    [invoices, filter],
+  )
 
   // Payments that landed while nobody had the payment page open are confirmed here.
   useEffect(() => {
@@ -149,20 +165,6 @@ function Dashboard({ wallet }: { wallet: string }) {
     }
   }
 
-  const counts = useMemo(() => {
-    let open = 0
-    let late = 0
-    let paid = 0
-    for (const i of invoices) {
-      if (i.status === 'paid') paid++
-      else if (i.status === 'pending') {
-        open++
-        if (invoiceStatus(i.status, i.dueDate).tone === 'attention') late++
-      }
-    }
-    return { open, late, paid }
-  }, [invoices])
-
   return (
     <Screen refreshing={refreshing} onRefresh={signedIn ? onRefresh : undefined}>
       <View style={styles.header}>
@@ -183,20 +185,23 @@ function Dashboard({ wallet }: { wallet: string }) {
         </Pressable>
       </View>
 
-      <View style={styles.actions}>
-        <Button title="New invoice" icon="plus" onPress={() => router.push('/new')} style={styles.action} />
-        <Button title="Scan" icon="scan" variant="secondary" onPress={() => router.push('/scan')} style={styles.action} />
+      <View style={styles.pair}>
+        <Button title="New invoice" icon="plus" onPress={() => router.push('/new')} style={styles.half} />
+        <Button title="Scan" icon="scan" variant="secondary" onPress={() => router.push('/scan')} style={styles.half} />
       </View>
-      <Txt variant="small" style={styles.center}>
-        Shake your phone on any screen to scan.
-      </Txt>
+
+      <View style={styles.shortcuts}>
+        <Shortcut icon="users" label="Clients" onPress={() => router.push('/clients')} />
+        <Shortcut icon="swap" label="Rates" onPress={() => router.push('/rates')} />
+        <Shortcut icon="user" label="Account" onPress={() => router.push('/account')} />
+      </View>
 
       {!signedIn ? (
         <Card>
           <Txt variant="heading">Your invoices</Txt>
           <Txt>
-            Sign in with your wallet to see your invoices, get an alert when a client pays, and cancel links. Signing is
-            free and sends nothing.
+            Sign in with your wallet to see your invoices and clients, get an alert when a client pays, and cancel links.
+            Signing is free and sends nothing.
           </Txt>
           <Button title="Sign in" loading={signingIn} onPress={onSignIn} />
           {error ? <Notice strong>{error}</Notice> : null}
@@ -204,7 +209,10 @@ function Dashboard({ wallet }: { wallet: string }) {
       ) : invoicesQ.isLoading ? (
         <Loading />
       ) : invoicesQ.error ? (
-        <Notice strong>{friendlyError(invoicesQ.error)}</Notice>
+        <>
+          <Notice strong>{friendlyError(invoicesQ.error)}</Notice>
+          <Button title="Try again" variant="secondary" onPress={() => void invoicesQ.refetch()} />
+        </>
       ) : invoices.length === 0 ? (
         <Card>
           <Txt variant="heading">No invoices yet</Txt>
@@ -212,55 +220,66 @@ function Dashboard({ wallet }: { wallet: string }) {
         </Card>
       ) : (
         <>
-          <Text style={styles.summary}>
-            {[
-              `${counts.open} open`,
-              counts.late ? `${counts.late} due or overdue` : null,
-              `${counts.paid} paid`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <View style={styles.list}>
-            {invoices.map((inv) => (
-              <InvoiceRow key={inv.id} invoice={inv} />
-            ))}
+          <View style={styles.totals}>
+            <Total label="Owed to you" value={formatUsdMicros(sums.owed.toString())} detail={`${sums.open} open${sums.overdue ? ` · ${sums.overdue} overdue` : ''}`} />
+            <Total label="Paid this month" value={formatUsdMicros(sums.paidThisMonth.toString())} detail={`${sums.paid} paid in all`} />
           </View>
+          <Segmented
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'open', label: 'Open' },
+              { value: 'paid', label: 'Paid' },
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+          {shown.length === 0 ? (
+            <Notice>{filter === 'open' ? 'Nothing open. Every invoice is paid or cancelled.' : 'No paid invoices yet.'}</Notice>
+          ) : (
+            <View style={listStyle}>
+              {shown.map((inv) => (
+                <InvoiceRow key={inv.id} invoice={inv} />
+              ))}
+            </View>
+          )}
+          <Txt variant="small" style={styles.center}>
+            Totals use each invoice's locked dollar value. Shake to scan from any screen.
+          </Txt>
         </>
       )}
     </Screen>
   )
 }
 
-function paidLine(inv: HistoryItem): string {
-  const from = inv.clientName ? ` from ${inv.clientName}` : ''
-  return `${formatFiat(inv.fiatAmount, inv.currency)}${from} · ${inv.description}`
-}
-
-function InvoiceRow({ invoice }: { invoice: HistoryItem }) {
-  const status = invoiceStatus(invoice.status, invoice.dueDate)
+function Shortcut({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push(`/invoice/${invoice.id}`)}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.fill2 }]}
+      onPress={() => {
+        tap()
+        onPress()
+      }}
+      style={({ pressed }) => [styles.shortcut, pressed && { backgroundColor: colors.fill2 }]}
     >
-      <View style={styles.rowMain}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {invoice.clientName || invoice.description}
-        </Text>
-        <Text style={styles.rowSub} numberOfLines={1}>
-          {invoice.clientName ? `${invoice.description} · ` : ''}
-          {formatDate(invoice.createdAt)}
-          {invoice.viewedAt && invoice.status === 'pending' ? ' · opened' : ''}
-        </Text>
-      </View>
-      <View style={styles.rowSide}>
-        <Text style={styles.rowAmount}>{formatFiat(invoice.fiatAmount, invoice.currency)}</Text>
-        <StatusText label={status.label} tone={status.tone} />
-      </View>
+      <Icon name={icon} size={20} color={colors.text2} />
+      <Text style={styles.shortcutText}>{label}</Text>
     </Pressable>
   )
+}
+
+function Total({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <View style={styles.total}>
+      <Text style={styles.totalLabel}>{label}</Text>
+      <Text style={styles.totalValue}>{value}</Text>
+      <Text style={styles.totalDetail}>{detail}</Text>
+    </View>
+  )
+}
+
+function paidLine(inv: HistoryItem): string {
+  const from = inv.clientName ? ` from ${inv.clientName}` : ''
+  return `${formatFiat(inv.fiatAmount, inv.currency)}${from} · ${inv.description}`
 }
 
 const styles = StyleSheet.create({
@@ -284,29 +303,32 @@ const styles = StyleSheet.create({
   },
   accountDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
   accountText: { color: colors.text, fontSize: 14, fontWeight: '500', flexShrink: 1 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
-  center: { textAlign: 'center' },
-  summary: { color: colors.text3, fontSize: 13 },
-  list: {
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
+  shortcuts: { flexDirection: 'row', gap: 10 },
+  shortcut: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.bg2,
+  },
+  shortcutText: { color: colors.text2, fontSize: 13, fontWeight: '500' },
+  totals: { flexDirection: 'row', gap: 10 },
+  total: {
+    flex: 1,
+    gap: 4,
+    padding: 16,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     backgroundColor: colors.bg2,
-    overflow: 'hidden',
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  rowMain: { flex: 1, gap: 4 },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  rowSub: { color: colors.text3, fontSize: 13 },
-  rowSide: { alignItems: 'flex-end', gap: 6 },
-  rowAmount: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  totalLabel: { color: colors.text3, fontSize: 13 },
+  totalValue: { color: colors.text, fontSize: 22, fontWeight: '600', letterSpacing: -0.4 },
+  totalDetail: { color: colors.text3, fontSize: 12 },
+  center: { textAlign: 'center' },
 })

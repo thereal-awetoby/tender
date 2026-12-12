@@ -39,10 +39,12 @@ Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track)
 
 - **Connect and sign in** with any Mobile Wallet Adapter wallet, including Seed Vault Wallet on Seeker. Signing in is a free signed message; the app keeps the session as a bearer token in secure storage.
 - **Pay any invoice in any token**: the wallet's tokens that cover it first, then the listed tokens, then search. Token checks, market depth and the 5-minute price lock show before paying; the wallet signs and sends the transaction the server builds, and the app waits for the payment to be confirmed.
-- **Create invoices**, share the link or show the QR code, and follow every invoice's status on the dashboard. Cancel unpaid ones.
+- **Create invoices**, share the link or show the QR code, and follow every invoice's status on the dashboard: what you're owed, what came in this month, open and paid filters. Cancel unpaid ones.
+- **Clients**: everyone you've invoiced, overdue first, with what they've paid and owe, and a new invoice for any of them in one tap.
+- **Rates**: convert between NGN, USD, EUR, GBP and the listed tokens at CoinGecko rates, then turn the amount into an invoice.
 - **Scan** Tender invoice QR codes and Solana Pay transaction requests with the camera, or **shake the phone** on any screen to open the scanner.
 - **Haptics** on taps, scans, token warnings and payments.
-- **Alerts**: a notification when a client pays, and a reminder before a held price runs out if the payer leaves the app. With Firebase credentials in the Expo project, payment alerts also arrive when the app is closed (Expo push, `push_tokens` table).
+- **Alerts**: a notification when a client pays, and a reminder before a held price runs out if the payer leaves the app. For payment alerts with the app closed (Expo push, `push_tokens` table), add the Firebase project's `google-services.json` to `mobile/` and its FCM V1 service account key to the Expo project's credentials.
 - **Seeker identity**: the wallet's .skr name in place of its address, and a badge when it holds a Seeker Genesis Token, using Solana Mobile's `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`.
 
 Build the APK on [expo.dev](https://expo.dev): create a project, put its owner and ID in `mobile/app.json`, connect this repository under the project's GitHub settings with base directory `mobile`, then run **Build from GitHub** for Android with the `preview` profile. With a computer: `cd mobile && npm install && npx eas-cli build -p android --profile preview`.
@@ -92,6 +94,7 @@ app/
   api/invoices/[id]/route.ts        GET: one invoice and its payment, for the Android app
   api/tokens/route.ts               GET: the listed tokens with prices
   api/push/route.ts                 POST/DELETE: the Android app's push token
+  api/rates/route.ts                GET: currency rates and token prices for the app's converter
   api/invoices/[id]/quote/route.ts  POST: hold a token amount for 5 minutes
   api/invoices/[id]/status/route.ts GET: confirm the payment on-chain
   api/invoices/[id]/holdings/route.ts GET: the payer's tokens, priced
@@ -133,7 +136,7 @@ supabase/
   migration.sql     database schema
 public/backdrop/    the dotted colonnade, as dot grids
 mobile/             the Android app
-  app/              screens: home and dashboard, new invoice, invoice, pay, scan, Solana Pay, account
+  app/              screens: home and dashboard, new invoice, invoice, pay, scan, Solana Pay, clients, rates, account
   src/              API client, wallet session, formatting, scanning, shake, haptics, alerts, .skr and Genesis Token
   app.json          Expo config (package org.asgaya.tender)
   eas.json          APK build profiles
@@ -170,6 +173,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_RPC_URL` | no | RPC the browser uses if a wallet can't send the transaction itself |
 | `JUPITER_API_KEY` | no | Raises Jupiter rate limits for USDC conversion |
 | `SESSION_SECRET` | no | 32+ characters. Defaults to a key derived from the service role key |
+| `NEXT_PUBLIC_APK_URL` | no | Link to the Android APK; the landing page then shows a download section |
 
 ### 4. Run
 
