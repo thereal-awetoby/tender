@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ChatIcon, DownloadIcon, FileIcon, FilePlusIcon } from './icons';
 import { clientSummaries, daysLabel, isOverdue, reminderText, type ClientSummary } from '@/lib/accounting';
+import { BASE_PATH } from '@/lib/config';
 import { formatUsdMicros, initials } from '@/lib/format';
 import type { HistoryItem } from '@/lib/types';
 
@@ -166,7 +167,7 @@ export default function ClientList({ items, appUrl }: { items: HistoryItem[]; ap
                     {c.name && (
                       <a
                         className="icon-btn icon-btn-sm"
-                        href={`/api/dashboard/statement?client=${encodeURIComponent(c.name)}`}
+                        href={`${BASE_PATH}/api/dashboard/statement?client=${encodeURIComponent(c.name)}`}
                         download
                         aria-label={`Statement for ${name}, PDF`}
                         data-tip="Statement"
