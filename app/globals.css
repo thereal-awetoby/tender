@@ -293,30 +293,12 @@ body:has(.page-quiet) .backdrop[data-ready] {
 
 /* ---------- type ---------- */
 
+/* A plain label above a title. Not a badge: no border, no fill, no dot. */
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  gap: 8px;
-  height: 28px;
-  padding: 0 12px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  font-size: 12.5px;
+  display: block;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--text-2);
-  white-space: nowrap;
-}
-
-.eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
+  color: var(--text-3);
 }
 
 .hero-title,
@@ -551,7 +533,7 @@ body:has(.page-quiet) .backdrop[data-ready] {
   height: 36px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 999px;
   background: var(--fill);
   color: var(--text-2);
   transition:
@@ -584,7 +566,7 @@ body:has(.page-quiet) .backdrop[data-ready] {
 .icon-btn-sm {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 999px;
 }
 
 .icon-btn.is-done {
@@ -2412,7 +2394,7 @@ button.hold:hover:not(:disabled) {
   height: 40px;
   padding: 0 36px 0 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 12px;
   background:
     linear-gradient(45deg, transparent 50%, var(--text-3) 50%) calc(100% - 18px) 50% / 5px 5px no-repeat,
     linear-gradient(-45deg, transparent 50%, var(--text-3) 50%) calc(100% - 13px) 50% / 5px 5px no-repeat,
@@ -2437,7 +2419,7 @@ button.hold:hover:not(:disabled) {
 
 .input-sm {
   height: 40px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-size: 13.5px;
 }
 
@@ -3028,15 +3010,17 @@ button.hold:hover:not(:disabled) {
 
 /* ---------- wallet adapter ---------- */
 
+/* Same size and type as .btn, so the wallet button sits evenly next to the app's own buttons. */
 .wallet-adapter-button {
-  height: 40px !important;
-  padding: 0 16px !important;
+  height: 44px !important;
+  padding: 0 20px !important;
   border: 1px solid var(--line-strong) !important;
   border-radius: 999px !important;
   background: var(--fill) !important;
   font-family: var(--sans) !important;
-  font-size: 13.5px !important;
+  font-size: 14.5px !important;
   font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
   line-height: 1 !important;
   color: var(--text) !important;
   transition:
