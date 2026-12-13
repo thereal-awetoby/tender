@@ -46,7 +46,11 @@ export function useSignIn() {
       router.refresh();
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      setError(/reject|denied|cancel|declin/i.test(message) ? 'Signing was cancelled.' : message || 'Could not sign in.');
+      if (/reject|denied|cancel|declin/i.test(message)) setError('Signing was cancelled.');
+      // Wallets report their own failures in raw terms like "Internal JSON-RPC error".
+      else if (/json-?rpc|internal error|unexpected error|-32603/i.test(message))
+        setError("Your wallet couldn't sign the message. Try again, or sign in with another wallet.");
+      else setError(message || 'Could not sign in.');
     } finally {
       setBusy(false);
     }

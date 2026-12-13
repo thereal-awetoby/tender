@@ -53,13 +53,16 @@ export function signInMessage(wallet: string, nonce: string, issuedAt: string): 
     'Sign in to Tender to see your invoices. This is free and does not send a transaction.',
     '',
     `URI: ${APP_URL}`,
+    'Version: 1',
+    'Chain ID: mainnet',
     `Nonce: ${nonce}`,
     `Issued At: ${issuedAt}`,
   ].join('\n');
 }
 
 export function createChallenge(wallet: string): { message: string; token: string } {
-  const nonce = randomBytes(12).toString('base64url');
+  // Letters and digits only: the sign-in format allows nothing else in a nonce.
+  const nonce = randomBytes(16).toString('hex');
   const issuedAt = new Date().toISOString();
   return { message: signInMessage(wallet, nonce, issuedAt), token: seal({ w: wallet, n: nonce, t: issuedAt }) };
 }
