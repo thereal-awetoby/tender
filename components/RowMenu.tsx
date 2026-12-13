@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { MoreIcon } from './icons';
+import { BASE_PATH } from '@/lib/config';
 
 export interface MenuItem {
   label: string;
@@ -83,7 +84,7 @@ export default function RowMenu({
                 key={item.label}
                 role="menuitem"
                 className={cls}
-                href={item.href}
+                href={item.href.startsWith('/') ? `${BASE_PATH}${item.href}` : item.href}
                 download={item.download || undefined}
                 target={item.newTab ? '_blank' : undefined}
                 rel={item.newTab ? 'noreferrer' : undefined}

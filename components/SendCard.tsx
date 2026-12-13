@@ -6,7 +6,7 @@ import { VersionedTransaction } from '@solana/web3.js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckIcon, CloseIcon, ExternalIcon } from './icons';
-import { SOL_MINT, USDC_MINT, type FiatCurrency } from '@/lib/config';
+import { BASE_PATH, SOL_MINT, USDC_MINT, type FiatCurrency } from '@/lib/config';
 import { formatFiat, formatTokenAmount, shortAddress } from '@/lib/format';
 import { formatUnits, parseUnits } from '@/lib/rate-lock';
 import type { WalletAsset } from '@/lib/types';
@@ -154,7 +154,7 @@ export default function SendCard({
     setPhase('preparing');
     try {
       const amountText = formatUnits(raw, asset.decimals);
-      const res = await fetch(convert ? '/api/wallet/convert' : '/api/wallet/send', {
+      const res = await fetch(`${BASE_PATH}/api/wallet/${convert ? 'convert' : 'send'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(

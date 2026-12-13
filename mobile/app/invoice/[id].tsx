@@ -136,6 +136,12 @@ export default function InvoiceScreen() {
             <Button title="Share link" icon="share" onPress={share} style={styles.half} />
             <Button title={copied ? 'Copied' : 'Copy link'} icon={copied ? 'check' : 'copy'} variant="secondary" onPress={copy} style={styles.half} />
           </View>
+          <Button
+            title="Invoice PDF"
+            icon="receipt"
+            variant="quiet"
+            onPress={() => void Linking.openURL(`${API_URL}/api/invoices/${inv.id}/pdf`)}
+          />
         </>
       ) : null}
 

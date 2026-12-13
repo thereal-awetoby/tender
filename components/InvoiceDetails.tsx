@@ -1,4 +1,5 @@
 import { DownloadIcon } from './icons';
+import { BASE_PATH } from '@/lib/config';
 import { formatDate, formatFiat, formatRate, formatUsdMicros, formatUtc, shortAddress } from '@/lib/format';
 import type { PublicInvoice } from '@/lib/types';
 
@@ -24,7 +25,7 @@ export default function InvoiceDetails({
           {status !== 'cancelled' && (
             <a
               className="icon-btn icon-btn-sm"
-              href={`/api/invoices/${invoice.id}/pdf`}
+              href={`${BASE_PATH}/api/invoices/${invoice.id}/pdf`}
               download
               aria-label="Download the invoice as a PDF"
               data-tip="Download PDF"
