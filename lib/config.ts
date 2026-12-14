@@ -56,8 +56,12 @@ export const BASE_PATH = (() => {
   }
 })();
 
-/** Where the Android app (APK) downloads from. The download buttons and the /apk link appear once it is set. */
-export const APK_URL = process.env.NEXT_PUBLIC_APK_URL?.trim() || null;
+/**
+ * Where the Android app (APK) downloads from: the tender.apk file on the repository's latest GitHub release,
+ * unless NEXT_PUBLIC_APK_URL points somewhere else.
+ */
+export const APK_URL: string | null =
+  process.env.NEXT_PUBLIC_APK_URL?.trim() || 'https://github.com/thereal-awetoby/tender/releases/latest/download/tender.apk';
 
 /** The Android app's package name, used to open payment links in the app. */
 export const ANDROID_PACKAGE = 'org.asgaya.tender';
