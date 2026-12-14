@@ -6,6 +6,18 @@ A freelancer creates an invoice in USD, NGN, EUR or GBP and shares a link. The c
 
 Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track): a native Android app for Solana Seeker (`mobile/`, Expo and Mobile Wallet Adapter) and the same product on the web (Next.js 14). Both use one server, Supabase, the CoinGecko API, Jupiter and Solana Pay. Non-custodial: payments go straight to the freelancer's wallet.
 
+- **Android app:** [download tender.apk](https://github.com/thereal-awetoby/tender/releases/latest/download/tender.apk) from the latest release. Install steps: [awetoby.asgaya.org/tender/android](https://awetoby.asgaya.org/tender/android)
+- **Web:** [awetoby.asgaya.org/tender](https://awetoby.asgaya.org/tender)
+
+<p>
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard with totals, the Charge, Clients, Rates and Account shortcuts, and invoices" width="200">
+  <img src="docs/screenshots/scan.png" alt="Scanning a printed invoice's QR code with the camera" width="200">
+  <img src="docs/screenshots/pay.png" alt="Paying in BONK: CoinGecko price, price held for 4:37, token checks and market depth" width="200">
+  <img src="docs/screenshots/paid.png" alt="Payment confirmed, with the transaction and a receipt" width="200">
+</p>
+
+The Android app's screens with sample data: the dashboard, scanning an invoice, paying in any token at a held CoinGecko price, and the confirmation.
+
 ## What it does
 
 - **Create an invoice** (`/create`): connect the wallet that gets paid (or paste its address on a device without one), enter the amount in USD, NGN, EUR or GBP, pick when it's due (on receipt, 7, 14 or 30 days), and choose whether to receive USDC.
@@ -33,9 +45,11 @@ Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track)
 - **Install it**: Tender has a web app manifest, so it can be added to a phone's home screen.
 - **Blinks**: every invoice is also a Solana Action, so it can be paid from a post. `actions.json` maps `/pay/*` links to it.
 
-## Android app (Seeker)
+## How Solana Mobile is used
 
-`mobile/` is a native Android app built with Expo SDK 58, expo-router and Mobile Wallet Adapter. It uses the same API and database as the website, and the CoinGecko key stays on the server.
+`mobile/` is a native Android app built with Expo SDK 58, expo-router and Mobile Wallet Adapter. It uses the same API and database as the website, and the CoinGecko key stays on the server, never in the APK.
+
+**Template.** The app uses the same stack as Solana Mobile's official `expo-web3js-wallet` template: Expo Router, Mobile Wallet Adapter through `@wallet-ui/react-native-web3js`, React Query and web3.js. It was set up by hand during the hackathon rather than generated with `npx solana-mobile@latest create`.
 
 - **Connect and sign in** with any Mobile Wallet Adapter wallet, including Seed Vault Wallet on Seeker. Signing in is a free signed message; the app keeps the session as a bearer token in secure storage.
 - **Pay any invoice in any token**: the wallet's tokens that cover it first, then the listed tokens, then search. Token checks, market depth and the 5-minute price lock show before paying; the wallet signs and sends the transaction the server builds, and the app waits for the payment to be confirmed.
@@ -45,16 +59,16 @@ Built for the CoinGecko × Solana Long Tail hackathon (Seeker Mobile Apps track)
 - **Rates**: convert between NGN, USD, EUR, GBP and the listed tokens at CoinGecko rates, then turn the amount into an invoice.
 - **Scan** Tender invoice QR codes and Solana Pay transaction requests with the camera, or **shake the phone** on any screen to open the scanner.
 - **Haptics** on taps, scans, token warnings and payments.
-- **Alerts**: a notification when a client pays, and a reminder before a held price runs out if the payer leaves the app. For payment alerts with the app closed (Expo push, `push_tokens` table), add the Firebase project's `google-services.json` to `mobile/` and its FCM V1 service account key to the Expo project's credentials.
+- **Alerts**: a push notification when a client pays, also with the app closed, and a reminder before a held price runs out if the payer leaves the app. Push goes through Expo's push service and Firebase Cloud Messaging; the server keeps each phone's push token in the `push_tokens` table. Setup: on expo.dev, add the Firebase project's `google-services.json` as a file environment variable named `GOOGLE_SERVICES_JSON`, and its FCM V1 service account key under the project's Android credentials.
 - **Seeker identity**: the wallet's .skr name in place of its address, and a badge when it holds a Seeker Genesis Token, using Solana Mobile's `@solana-mobile/skr-domain` and `@solana-mobile/skr-genesis-token`. Payers see the freelancer's .skr name and badge too.
 
 Build the APK on [expo.dev](https://expo.dev): create a project, put its owner and ID in `mobile/app.json`, connect this repository under the project's GitHub settings with base directory `mobile`, then run **Build from GitHub** for Android with the `preview` profile. With a computer: `cd mobile && npm install && npx eas-cli build -p android --profile preview`.
 
 The `preview` profile signs with Android's default debug key, which installs and runs normally. Publishing to the Solana dApp Store needs your own release key (`release` profile).
 
-Getting the app from the website, once `NEXT_PUBLIC_APK_URL` is set:
+Getting the app from the website:
 
-- `/apk` redirects to `NEXT_PUBLIC_APK_URL`, so the link and its QR code stay the same when a new build replaces the old one.
+- `/apk` redirects to `tender.apk` on the latest GitHub release (or to `NEXT_PUBLIC_APK_URL` if set), so the link and its QR code stay the same when a new release replaces the old one.
 - `/android` has the download, a QR code for computers and the install steps.
 - On Android phones the landing page offers the app next to Create invoice, and a payment link offers to open in the app. Without the app installed, that link goes to `/android`.
 
@@ -66,7 +80,7 @@ Getting the app from the website, once `NEXT_PUBLIC_APK_URL` is set:
 - With USDC on, the swap is sized for the exact invoice value plus a buffer for price movement. Anything left over from the swap stays with the payer as USDC.
 - Every quote has its own reference key. The payment transaction carries it, so Tender finds the payment on-chain and marks the invoice paid.
 
-## CoinGecko API
+## How CoinGecko API is used
 
 The key stays on the server. Responses are cached in memory for between 15 seconds and 30 minutes, depending on how fast the data changes.
 
@@ -180,7 +194,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_RPC_URL` | no | RPC the browser uses if a wallet can't send the transaction itself |
 | `JUPITER_API_KEY` | no | Raises Jupiter rate limits for USDC conversion |
 | `SESSION_SECRET` | no | 32+ characters. Defaults to a key derived from the service role key |
-| `NEXT_PUBLIC_APK_URL` | no | Link to the Android APK (the build's download link on expo.dev, or a GitHub release file). Turns on `/apk`, the download on `/android` and the app links on the site |
+| `NEXT_PUBLIC_APK_URL` | no | Where the Android APK downloads from. Defaults to `tender.apk` on the repository's latest GitHub release |
 
 ### 4. Run
 
